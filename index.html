@@ -1071,9 +1071,12 @@
           <textarea id="newThreadBody" class="textarea-box reply-textarea" placeholder="1レス目の本文を入力...（画像・動画のみでも可）"></textarea>
         </div>
         <div class="media-upload-row">
-          <label class="media-file-label" for="newThreadMediaInput">📷 画像・🎬 動画・🎵 MP3を追加</label>
-          <input type="file" id="newThreadMediaInput" accept="image/*,video/*,audio/*,.mp3" multiple style="display:none;">
-          <span class="hint-text">写真・GIF・動画・MP3を選択できます</span>
+          <label class="media-file-label" for="newThreadCameraInput">📸 カメラで撮影</label>
+          <input type="file" id="newThreadCameraInput" accept="image/*" capture="environment" style="display:none;">
+          <label class="media-file-label" for="newThreadMediaInput">🖼️ 写真・動画</label>
+          <input type="file" id="newThreadMediaInput" accept="image/*,video/*" multiple style="display:none;">
+          <label class="media-file-label" for="newThreadAudioInput">🎵 MP3</label>
+          <input type="file" id="newThreadAudioInput" accept="audio/*,.mp3" multiple style="display:none;">
         </div>
         <div class="media-preview-list" id="newThreadMediaPreview"></div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -2284,9 +2287,12 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
               </div>
               <textarea id="replyBody" class="textarea-box reply-textarea" placeholder="書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）"></textarea>
               <div class="media-upload-row">
-                <label class="media-file-label" for="replyMediaInput">📷 画像・🎬 動画・🎵 MP3を追加</label>
-                <input type="file" id="replyMediaInput" accept="image/*,video/*,audio/*,.mp3" multiple style="display:none;">
-                <span class="hint-text">写真・GIF・動画・MP3を選択可（最大4つ）</span>
+                <label class="media-file-label" for="replyCameraInput">📸 カメラで撮影</label>
+                <input type="file" id="replyCameraInput" accept="image/*" capture="environment" style="display:none;">
+                <label class="media-file-label" for="replyMediaInput">🖼️ 写真・動画</label>
+                <input type="file" id="replyMediaInput" accept="image/*,video/*" multiple style="display:none;">
+                <label class="media-file-label" for="replyAudioInput">🎵 MP3</label>
+                <input type="file" id="replyAudioInput" accept="audio/*,.mp3" multiple style="display:none;">
               </div>
               <div class="media-preview-list" id="replyMediaPreview"></div>
               <div class="reply-actions">
@@ -2300,9 +2306,11 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
 
         if (!isFull) {
           renderMediaPreview(uiState.replyMedia, 'replyMediaPreview');
-          document.getElementById('replyMediaInput').addEventListener('change', async (e) => {
-            await handleMediaFiles(e.target.files, uiState.replyMedia, 'replyMediaPreview');
-            e.target.value = '';
+          ['replyCameraInput', 'replyMediaInput', 'replyAudioInput'].forEach(inputId => {
+            document.getElementById(inputId).addEventListener('change', async (e) => {
+              await handleMediaFiles(e.target.files, uiState.replyMedia, 'replyMediaPreview');
+              e.target.value = '';
+            });
           });
 
           replyBox.querySelectorAll('.aa-btn').forEach(btn => {
@@ -2525,9 +2533,11 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
       document.getElementById('btnCloseModal').addEventListener('click', closeNewThreadModal);
       document.getElementById('btnCancelModal').addEventListener('click', closeNewThreadModal);
 
-      document.getElementById('newThreadMediaInput').addEventListener('change', async (e) => {
-        await handleMediaFiles(e.target.files, uiState.newThreadMedia, 'newThreadMediaPreview');
-        e.target.value = '';
+      ['newThreadCameraInput', 'newThreadMediaInput', 'newThreadAudioInput'].forEach(inputId => {
+        document.getElementById(inputId).addEventListener('change', async (e) => {
+          await handleMediaFiles(e.target.files, uiState.newThreadMedia, 'newThreadMediaPreview');
+          e.target.value = '';
+        });
       });
 
       document.getElementById('mediaLightbox').addEventListener('click', () => {

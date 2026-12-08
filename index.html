@@ -575,6 +575,36 @@
       font-weight: bold;
     }
 
+    .post-del-btn {
+      background: none;
+      border: 1px solid var(--border-color);
+      color: #c62828;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .post-del-btn:hover {
+      background-color: #ffebee;
+      border-color: #c62828;
+    }
+
+    body.dark-mode .post-del-btn {
+      color: #ff8a80;
+    }
+
+    body.dark-mode .post-del-btn:hover {
+      background-color: #4a1c1c;
+    }
+
+    .btn-danger {
+      color: #c62828;
+      border-color: #c62828;
+    }
+
     .post-body {
       margin-left: 20px;
       white-space: pre-wrap;
@@ -1094,7 +1124,9 @@ create policy "public_read_threads" on threads for select using (true);
 create policy "public_insert_threads" on threads for insert with check (true);
 create policy "public_update_threads" on threads for update using (true);
 create policy "public_read_posts" on posts for select using (true);
-create policy "public_insert_posts" on posts for insert with check (true);</div>
+create policy "public_insert_posts" on posts for insert with check (true);
+create policy if not exists "public_delete_threads" on threads for delete using (true);
+create policy if not exists "public_delete_posts" on posts for delete using (true);</div>
         <button type="button" class="btn" id="btnCopySql">SQLをコピー</button>
       </details>
       <form id="shareConfigForm">
@@ -1128,6 +1160,21 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="btn" id="btnCancelReset">キャンセル</button>
         <button type="button" class="btn btn-primary" id="btnConfirmReset" style="background:#c62828; border-color:#8e0000;">初期化する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header">
+        <h3 id="deleteModalTitle">削除の確認</h3>
+        <button type="button" class="btn" id="btnCloseDeleteModal">✕</button>
+      </div>
+      <p id="deleteModalMsg" style="margin:0 0 14px; font-size:13px;">この投稿を削除しますか？</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" id="btnCancelDelete">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmDelete" style="background:#c62828; border-color:#8e0000;">削除する</button>
       </div>
     </div>
   </div>
@@ -1602,6 +1649,7 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
         });
       }
       let pollTimer = null;
+      let pendingDeleteAction = null;
       let isSyncing = false;
 
       function saveState() {
@@ -1927,6 +1975,29 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
         });
         meta.appendChild(idBtn);
 
+        if (post.userId === state.myUserId) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'post-del-btn';
+          delBtn.textContent = '削除';
+          delBtn.title = '自分の書き込みを削除';
+          delBtn.addEventListener('click', () => {
+            openDeleteModal(
+              post.num === 1 ? '1レス目を削除するとスレッドごと削除されます。削除しますか？' : `レス >>${post.num} を削除しますか？`,
+              async () => {
+                const thread = getCurrentThread();
+                if (!thread) return;
+                if (post.num === 1) {
+                  await deleteThreadById(thread.id);
+                } else {
+                  await deletePostByNum(thread.id, post.num);
+                }
+              }
+            );
+          });
+          meta.appendChild(delBtn);
+        }
+
         const bodyDiv = document.createElement('div');
         bodyDiv.className = 'post-body' + (isLikelyAA(post.body) ? ' post-aa' : '');
         bodyDiv.innerHTML = formatPostBodyHtml(post.body);
@@ -2089,8 +2160,27 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
           renderThreadView();
         });
 
+        const titleBtns = document.createElement('div');
+        titleBtns.style.display = 'flex';
+        titleBtns.style.gap = '6px';
+        titleBtns.style.flexWrap = 'wrap';
+        titleBtns.appendChild(favBtn);
+
+        if (thread.posts[0] && thread.posts[0].userId === state.myUserId) {
+          const delThreadBtn = document.createElement('button');
+          delThreadBtn.type = 'button';
+          delThreadBtn.className = 'btn btn-danger';
+          delThreadBtn.textContent = '🗑 スレ削除';
+          delThreadBtn.addEventListener('click', () => {
+            openDeleteModal(`スレッド「${thread.title}」を削除しますか？`, async () => {
+              await deleteThreadById(thread.id);
+            });
+          });
+          titleBtns.appendChild(delThreadBtn);
+        }
+
         titleRow.appendChild(h2);
-        titleRow.appendChild(favBtn);
+        titleRow.appendChild(titleBtns);
         header.appendChild(titleRow);
 
         const controls = document.createElement('div');
@@ -2623,6 +2713,71 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
         renderAll();
         showToast('ローカルデータを初期化しました');
       });
+
+      const deleteModal = document.getElementById('deleteModal');
+      function openDeleteModal(msg, onConfirm) {
+        document.getElementById('deleteModalMsg').textContent = msg;
+        pendingDeleteAction = onConfirm;
+        deleteModal.classList.add('open');
+      }
+
+      function closeDeleteModal() {
+        deleteModal.classList.remove('open');
+        pendingDeleteAction = null;
+      }
+
+      document.getElementById('btnCloseDeleteModal').addEventListener('click', closeDeleteModal);
+      document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+      document.getElementById('btnConfirmDelete').addEventListener('click', async () => {
+        const fn = pendingDeleteAction;
+        closeDeleteModal();
+        if (fn) await fn();
+      });
+
+      async function deletePostByNum(threadId, num) {
+        if (isOnlineMode()) {
+          try {
+            await sbFetch(`posts?thread_id=eq.${encodeURIComponent(threadId)}&num=eq.${num}`, {
+              method: 'DELETE'
+            });
+            await syncFromSupabase(true);
+            showToast(`レス >>${num} を削除しました`);
+          } catch (err) {
+            showToast('削除失敗（Supabaseの削除ポリシーを確認してください）: ' + err.message);
+          }
+          return;
+        }
+        const thread = state.threads.find(t => t.id === threadId);
+        if (!thread) return;
+        thread.posts = thread.posts.filter(p => p.num !== num);
+        saveState();
+        renderThreadList();
+        renderThreadView();
+        showToast(`レス >>${num} を削除しました`);
+      }
+
+      async function deleteThreadById(threadId) {
+        if (isOnlineMode()) {
+          try {
+            await sbFetch(`threads?id=eq.${encodeURIComponent(threadId)}`, {
+              method: 'DELETE'
+            });
+            state.favorites = state.favorites.filter(id => id !== threadId);
+            await syncFromSupabase(true);
+            showToast('スレッドを削除しました');
+          } catch (err) {
+            showToast('スレ削除失敗（Supabaseの削除ポリシーを確認してください）: ' + err.message);
+          }
+          return;
+        }
+        state.threads = state.threads.filter(t => t.id !== threadId);
+        state.favorites = state.favorites.filter(id => id !== threadId);
+        const nextInBoard = state.threads.find(t => t.boardId === state.currentBoardId);
+        state.currentThreadId = nextInBoard ? nextInBoard.id : null;
+        saveState();
+        renderAll();
+        showToast('スレッドを削除しました');
+      }
 
       function renderAll() {
         applyLayoutClasses();

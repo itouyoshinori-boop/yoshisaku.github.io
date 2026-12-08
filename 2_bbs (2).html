@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>2ちゃんねる風掲示板 - 匿名スレッドフロート型BBS</title>
+  <style>
+    :root {
+      --bg-page: #efefef;
+      --bg-card: #ffffff;
+      --bg-board-header: #e2e8e2;
+      --bg-thread-box: #ccffcc;
+      --bg-thread-list: #f5fff5;
+      --bg-post-hover: #f7f7f0;
+      --bg-form: #e6e6e6;
+      --bg-toolbar: #333333;
+      --text-main: #222222;
+      --text-muted: #555555;
+      --text-title: #ff0000;
+      --text-board-title: #800000;
+      --text-name: #008000;
+      --text-link: #0000cc;
+      --text-visited: #660099;
+      --border-color: #bbbbbb;
+      --border-strong: #888888;
+      --highlight-bg: #fff3cd;
+      --popup-bg: #fffff5;
+      --popup-border: #666666;
+    }
+
+    body.dark-mode {
+      --bg-page: #18191c;
+      --bg-card: #222429;
+      --bg-board-header: #262b26;
+      --bg-thread-box: #1f2b1f;
+      --bg-thread-list: #1e241e;
+      --bg-post-hover: #2b2d33;
+      --bg-form: #26282e;
+      --bg-toolbar: #111214;
+      --text-main: #e2e4e9;
+      --text-muted: #9aa0a6;
+      --text-title: #ff6b6b;
+      --text-board-title: #f28b82;
+      --text-name: #66bb6a;
+      --text-link: #7ab7ff;
+      --text-visited: #c58af9;
+      --border-color: #3c4043;
+      --border-strong: #5f6368;
+      --highlight-bg: #3d3518;
+      --popup-bg: #2a2c32;
+      --popup-border: #777777;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "MS PGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Top Global Toolbar */
+    .global-bar {
+      background-color: var(--bg-toolbar);
+      color: #ffffff;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 2px solid #555;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+      font-size: 16px;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-badge {
+      background: #800000;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .sync-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: #444851;
+      color: #ddd;
+      font-weight: normal;
+    }
+
+    .sync-badge.online {
+      background: #2e7d32;
+      color: #fff;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 0.15s;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-post-hover);
+    }
+
+    .btn-primary {
+      background-color: #2e7d32;
+      color: #ffffff;
+      border-color: #1b5e20;
+      font-weight: bold;
+    }
+
+    .btn-primary:hover {
+      background-color: #1b5e20;
+    }
+
+    .btn-toolbar {
+      background-color: #444851;
+      color: #ffffff;
+      border-color: #666;
+      font-size: 12px;
+      padding: 4px 9px;
+    }
+
+    .btn-toolbar:hover {
+      background-color: #5a5f6b;
+    }
+
+    .btn-toolbar.active {
+      background-color: #800000;
+      border-color: #a00000;
+    }
+
+    /* Board Tabs */
+    .board-nav {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .board-tab {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-page);
+      color: var(--text-main);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .board-tab:hover {
+      border-color: var(--border-strong);
+    }
+
+    .board-tab.active {
+      background: var(--text-board-title);
+      color: #ffffff;
+      border-color: var(--text-board-title);
+      font-weight: bold;
+    }
+
+    /* Main Layout */
+    .app-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px;
+    }
+
+    .app-container.two-pane {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .mobile-only-btn {
+      display: none;
+    }
+
+    @media (max-width: 860px) {
+      .app-container.two-pane {
+        grid-template-columns: 1fr;
+      }
+      .mobile-only-btn {
+        display: inline-flex;
+      }
+      #btnLayoutToggle {
+        display: none;
+      }
+      .global-bar {
+        position: static;
+        padding: 8px 10px;
+      }
+      .board-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 6px 10px;
+        scrollbar-width: none;
+      }
+      .board-nav::-webkit-scrollbar {
+        display: none;
+      }
+      .board-tab {
+        white-space: nowrap;
+        flex-shrink: 0;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .thread-list {
+        max-height: 260px;
+      }
+      .thread-view {
+        padding: 10px;
+      }
+      .thread-main-title {
+        font-size: 16px;
+      }
+      .post-body {
+        margin-left: 8px;
+        font-size: 14px;
+      }
+      .post-aa {
+        font-size: 11px;
+        max-width: 100%;
+      }
+      .backref-bar {
+        margin-left: 8px;
+      }
+      .input-text, .select-box, .textarea-box {
+        font-size: 16px;
+        -webkit-appearance: none;
+      }
+      .btn, .btn-toolbar, .aa-btn {
+        min-height: 36px;
+      }
+      .toast {
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        right: 12px;
+        left: 12px;
+        text-align: center;
+      }
+    }
+
+    /* Classic Banner Box */
+    .board-banner {
+      background-color: var(--bg-board-header);
+      border: 1px solid var(--border-color);
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border-radius: 2px;
+    }
+
+    .board-banner-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .board-title {
+      margin: 0;
+      font-size: 20px;
+      color: var(--text-board-title);
+    }
+
+    .board-desc {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Thread List Panel */
+    .panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      background-color: var(--bg-thread-box);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .panel-title {
+      font-weight: bold;
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .filter-row {
+      padding: 8px 10px;
+      background-color: var(--bg-thread-list);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .input-text, .select-box, .textarea-box {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 8px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 2px;
+    }
+
+    .input-text:focus, .select-box:focus, .textarea-box:focus {
+      outline: 2px solid #4a90e2;
+      outline-offset: -1px;
+    }
+
+    .search-input {
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+
+    .thread-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .app-container:not(.two-pane) .thread-list {
+      max-height: 360px;
+    }
+
+    .thread-item {
+      border-bottom: 1px solid var(--border-color);
+      padding: 8px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 0.1s;
+    }
+
+    .thread-item:hover {
+      background-color: var(--bg-post-hover);
+    }
+
+    .thread-item.active {
+      background-color: var(--highlight-bg);
+      border-left: 4px solid var(--text-board-title);
+      padding-left: 6px;
+    }
+
+    .thread-item-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .thread-item-title {
+      color: var(--text-link);
+      font-weight: bold;
+      text-decoration: underline;
+      word-break: break-word;
+      display: block;
+    }
+
+    .thread-item-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fav-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 2px 4px;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .fav-btn.starred {
+      color: #e6a100;
+    }
+
+    /* Thread View Panel */
+    .thread-view {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 2px;
+      padding: 14px;
+    }
+
+    .thread-header {
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .thread-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .thread-main-title {
+      margin: 0;
+      font-size: 19px;
+      color: var(--text-title);
+      font-weight: bold;
+      word-break: break-word;
+    }
+
+    .thread-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .id-filter-banner {
+      background-color: var(--highlight-bg);
+      border: 1px solid var(--border-strong);
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    /* Posts (Res) */
+    .posts-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .post-card {
+      padding: 6px 8px;
+      border-radius: 2px;
+      transition: background-color 0.15s;
+    }
+
+    .post-card:hover {
+      background-color: var(--bg-post-hover);
+    }
+
+    .post-card.highlighted {
+      background-color: var(--highlight-bg);
+      outline: 1px solid #d4a017;
+    }
+
+    .post-meta {
+      font-size: 13px;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .post-num-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .post-num-btn:hover {
+      text-decoration: underline;
+      color: var(--text-link);
+    }
+
+    .post-name {
+      color: var(--text-name);
+      font-weight: bold;
+    }
+
+    .post-trip {
+      color: var(--text-name);
+      font-weight: normal;
+    }
+
+    .post-mail {
+      color: var(--text-link);
+      font-size: 12px;
+    }
+
+    .post-date {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .post-id-btn {
+      background: none;
+      border: none;
+      padding: 0 3px;
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .post-id-btn:hover {
+      background-color: var(--highlight-bg);
+      color: var(--text-main);
+      text-decoration: underline;
+    }
+
+    .post-id-btn.many {
+      color: #c62828;
+      font-weight: bold;
+    }
+
+    .post-body {
+      margin-left: 20px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .post-aa {
+      font-family: "MS PGothic", "IPAMonaPGothic", "Mona", monospace;
+      line-height: 1.15;
+      font-size: 13px;
+      overflow-x: auto;
+    }
+
+    .anchor-link {
+      color: var(--text-link);
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .backref-bar {
+      margin-left: 20px;
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .backref-chip {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-color);
+      color: var(--text-link);
+      padding: 1px 5px;
+      border-radius: 2px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .backref-chip:hover {
+      background-color: var(--highlight-bg);
+    }
+
+    /* Reply Form */
+    .reply-box {
+      margin-top: 18px;
+      background-color: var(--bg-form);
+      border: 1px solid var(--border-strong);
+      padding: 12px;
+      border-radius: 2px;
+    }
+
+    .reply-box-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .form-field {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 200px;
+    }
+
+    .form-field label {
+      font-size: 12px;
+      white-space: nowrap;
+      font-weight: bold;
+    }
+
+    .form-field input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .aa-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+
+    .aa-btn {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 2px 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .aa-btn:hover {
+      background: var(--bg-post-hover);
+    }
+
+    .reply-textarea {
+      width: 100%;
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .reply-actions {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Anchor Popup */
+    .anchor-popup {
+      position: fixed;
+      z-index: 60;
+      max-width: min(460px, 92vw);
+      max-height: 280px;
+      overflow-y: auto;
+      background-color: var(--popup-bg);
+      border: 2px solid var(--popup-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+      padding: 10px 12px;
+      border-radius: 3px;
+      display: none;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--text-board-title);
+    }
+
+    .sql-box {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 10px;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: 11px;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 8px 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 80;
+      background: #222;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* Media Attachments */
+    .media-upload-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+
+    .media-file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 3px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .media-file-label:hover {
+      background: var(--bg-post-hover);
+    }
+
+    .media-preview-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 6px 0;
+    }
+
+    .media-preview-item {
+      position: relative;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      overflow: hidden;
+      background: #000;
+      width: 96px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .media-preview-item img,
+    .media-preview-item video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: cover;
+    }
+
+    .media-remove-btn {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .post-media-list {
+      margin-left: 20px;
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 860px) {
+      .post-media-list {
+        margin-left: 8px;
+      }
+      .media-file-label {
+        min-height: 36px;
+      }
+    }
+
+    .post-media-img {
+      max-width: min(360px, 100%);
+      max-height: 320px;
+      height: auto;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      cursor: zoom-in;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .post-media-video {
+      max-width: min(420px, 100%);
+      max-height: 320px;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      background: #000;
+    }
+
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .lightbox-backdrop.open {
+      display: flex;
+    }
+
+    .lightbox-backdrop img {
+      max-width: 96vw;
+      max-height: 90vh;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header class="global-bar">
+    <div class="brand">
+      <span class="brand-badge">2ch風</span>
+      <span>なんでも匿名掲示板</span>
+      <span class="sync-badge" id="syncBadge">ローカルモード</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-toolbar" id="btnRefresh">🔄 更新</button>
+      <button type="button" class="btn btn-toolbar" id="btnNewThread">＋ 新規スレ立て</button>
+      <button type="button" class="btn btn-toolbar" id="btnShareConfig">🌐 共有設定</button>
+      <button type="button" class="btn btn-toolbar" id="btnFavFilter">★ お気に入り</button>
+      <button type="button" class="btn btn-toolbar" id="btnLayoutToggle">2ペイン切替</button>
+      <button type="button" class="btn btn-toolbar" id="btnDarkToggle">🌙 ダーク</button>
+      <button type="button" class="btn btn-toolbar" id="btnResetData">初期化</button>
+    </div>
+  </header>
+
+  <nav class="board-nav" id="boardNav" aria-label="板一覧"></nav>
+
+  <main class="app-container two-pane" id="appContainer">
+    <section class="sidebar-col" id="sidebarCol">
+      <div class="board-banner">
+        <div class="board-banner-top">
+          <h1 class="board-title" id="boardTitle">ニュー速VIP</h1>
+        </div>
+        <p class="board-desc" id="boardDesc">雑談・ネタ・相談なんでもありの板です。</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" id="threadListHeading">スレッド一覧</h2>
+          <select id="sortSelect" class="select-box" aria-label="並び替え">
+            <option value="updated">更新順 (age)</option>
+            <option value="ikioi">勢い順</option>
+            <option value="count">レス数順</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="threadSearch" class="input-text search-input" placeholder="スレタイ検索...">
+        </div>
+        <ul class="thread-list" id="threadList"></ul>
+      </div>
+    </section>
+
+    <section class="thread-col" id="threadCol">
+      <div class="thread-view" id="threadView">
+        <div class="empty-state">スレッドを選択してください。</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="anchor-popup" id="anchorPopup" role="tooltip"></div>
+
+  <!-- New Thread Modal -->
+  <div class="modal-backdrop" id="newThreadModal" role="dialog" aria-modal="true" aria-labelledby="newThreadModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="newThreadModalTitle">新規スレッド作成</h3>
+        <button type="button" class="btn" id="btnCloseModal">✕</button>
+      </div>
+      <form id="newThreadForm">
+        <div style="margin-bottom: 10px;">
+          <label for="newThreadTitle" style="display:block; font-weight:bold; font-size:12px; margin-bottom:4px;">スレッドタイトル *</label>
+          <input type="text" id="newThreadTitle" class="input-text" style="width:100%;" placeholder="例：【急募】今日のご飯何にしようか" required maxlength="80">
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="newThreadName">名前</label>
+            <input type="text" id="newThreadName" class="input-text" placeholder="省略可（#でトリップ）">
+          </div>
+          <div class="form-field">
+            <label for="newThreadMail">メール</label>
+            <input type="text" id="newThreadMail" class="input-text" placeholder="省略可">
+          </div>
+        </div>
+        <div style="margin-bottom: 8px;">
+          <label for="newThreadBody" style="display:block; font-weight:bold; font-size:12px; margin-bottom:4px;">本文</label>
+          <textarea id="newThreadBody" class="textarea-box reply-textarea" placeholder="1レス目の本文を入力...（画像・動画のみでも可）"></textarea>
+        </div>
+        <div class="media-upload-row">
+          <label class="media-file-label" for="newThreadMediaInput">📷 画像・🎬 動画を追加</label>
+          <input type="file" id="newThreadMediaInput" accept="image/*,video/*" multiple style="display:none;">
+          <span class="hint-text">写真・GIF・動画を選択できます</span>
+        </div>
+        <div class="media-preview-list" id="newThreadMediaPreview"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" id="btnCancelModal">キャンセル</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitNewThread">スレッドを立てる</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share / Supabase Config Modal -->
+  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="shareModalTitle">🌐 オンライン共有設定（Supabase連携）</h3>
+        <button type="button" class="btn" id="btnCloseShareModal">✕</button>
+      </div>
+      <p style="margin:0 0 8px; font-size:12px; color:var(--text-muted);">
+        他の人とも投稿を共有するには、無料の <strong>Supabase</strong> プロジェクトを作成して下のSQLを実行し、URLとAnon Keyを設定してください（HTML内の <code>DEFAULT_SUPABASE_URL</code> に直接書いて公開すれば、アクセスした全員が自動接続します）。
+      </p>
+      <details style="margin-bottom:10px; font-size:12px;">
+        <summary style="cursor:pointer; font-weight:bold; color:var(--text-link);">Supabase側で実行するSQLを表示</summary>
+        <div class="sql-box" id="sqlSnippet">create table if not exists threads (
+  id text primary key,
+  board_id text not null,
+  title text not null,
+  created_at bigint not null,
+  updated_at bigint not null
+);
+
+create table if not exists posts (
+  id bigserial primary key,
+  thread_id text not null references threads(id) on delete cascade,
+  num integer not null,
+  name text not null,
+  trip text default '',
+  mail text default '',
+  date_str text not null,
+  user_id text not null,
+  body text not null,
+  media_json text default '[]'
+);
+alter table posts add column if not exists media_json text default '[]';
+
+alter table threads enable row level security;
+alter table posts enable row level security;
+create policy "public_read_threads" on threads for select using (true);
+create policy "public_insert_threads" on threads for insert with check (true);
+create policy "public_update_threads" on threads for update using (true);
+create policy "public_read_posts" on posts for select using (true);
+create policy "public_insert_posts" on posts for insert with check (true);</div>
+        <button type="button" class="btn" id="btnCopySql">SQLをコピー</button>
+      </details>
+      <form id="shareConfigForm">
+        <div style="margin-bottom: 8px;">
+          <label for="cfgSupabaseUrl" style="display:block; font-weight:bold; font-size:12px; margin-bottom:3px;">Supabase Project URL</label>
+          <input type="url" id="cfgSupabaseUrl" class="input-text" style="width:100%;" placeholder="https://xxxxxxxxxxxx.supabase.co">
+        </div>
+        <div style="margin-bottom: 12px;">
+          <label for="cfgSupabaseKey" style="display:block; font-weight:bold; font-size:12px; margin-bottom:3px;">Supabase Anon Public Key</label>
+          <input type="text" id="cfgSupabaseKey" class="input-text" style="width:100%;" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+        </div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+          <button type="button" class="btn" id="btnDisconnectOnline">ローカルに戻す</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" id="btnCancelShare">閉じる</button>
+            <button type="submit" class="btn btn-primary">接続して同期する</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header">
+        <h3 id="resetModalTitle">データの初期化</h3>
+        <button type="button" class="btn" id="btnCloseResetModal">✕</button>
+      </div>
+      <p style="margin:0 0 14px; font-size:13px;">ローカルに保存したスレッド・書き込み・お気に入りを初期状態に戻しますか？</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" id="btnCancelReset">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmReset" style="background:#c62828; border-color:#8e0000;">初期化する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox-backdrop" id="mediaLightbox" role="dialog" aria-modal="true" aria-label="画像拡大表示">
+    <img id="lightboxImg" src="" alt="拡大画像">
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      // ▼ ネット公開時はここに自分のSupabase URLとAnon Keyを入れると全員が自動接続します ▼
+      const DEFAULT_SUPABASE_URL = '';
+      const DEFAULT_SUPABASE_KEY = '';
+
+      const STORAGE_KEY = 'retro_2ch_bbs_v1';
+      const ONLINE_CFG_KEY = 'retro_2ch_bbs_online_cfg_v1';
+
+      const DEFAULT_BOARDS = [
+        {
+          id: 'vip',
+          name: 'ニュー速VIP',
+          defaultName: '以下、VIPがお送りします',
+          desc: '雑談・暇つぶし・ネタ・相談なんでもありの板です。'
+        },
+        {
+          id: 'nanJ',
+          name: 'なんでも実況J',
+          defaultName: 'それでも動く名無し',
+          desc: 'スポーツ・日常・ニュースをリアルタイムで実況する板です。'
+        },
+        {
+          id: 'prog',
+          name: 'プログラミング',
+          defaultName: 'デフォルトの名無しさん',
+          desc: 'HTML/JSからサーバー構築、開発あるあるまで語る板です。'
+        },
+        {
+          id: 'food',
+          name: 'お料理・グルメ',
+          defaultName: 'ぱくぱく名無しさん',
+          desc: '自炊レシピ、深夜の飯テロ、おすすめのお店を語る板です。'
+        }
+      ];
+
+      function createInitialThreads() {
+        const now = Date.now();
+        return [
+          {
+            id: 't_vip_1',
+            boardId: 'vip',
+            title: '【朗報】ついに自分専用の2ch風掲示板が完成するｗｗｗｗｗ',
+            createdAt: now - 3600000 * 3,
+            updatedAt: now - 60000 * 4,
+            posts: [
+              {
+                num: 1,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 15:24:11.05',
+                userId: 'VipMaster0',
+                body: 'HTML1ファイルだけで動く懐かしの掲示板を作ったぞ\n>>1 へのアンカーもポップアップするしsage進行もできるぞ！\n上の「🌐 共有設定」からSupabaseを繋げばネットのみんなと書き込みを共有できるぞ！'
+              },
+              {
+                num: 2,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: 'sage',
+                dateStr: '2026/12/08(火) 15:25:42.88',
+                userId: 'KobeNeko1',
+                body: 'ｷﾀ━━━━(ﾟ∀ﾟ)━━━━!!\nこの淡いグレーと緑の名前、実家のような安心感があるな'
+              },
+              {
+                num: 3,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 15:28:19.34',
+                userId: 'Aa職人999',
+                body: '　　　　　　　　 ∧∧\n　　　　　　　　(´･ω･`)\n　　　　　　　＿|　⊃／(＿＿_\n　　　　　　／ └-(＿＿＿_／\n　　　　　　￣￣￣￣￣￣￣\nちゃんとAAも崩れず表示されるかテスト'
+              },
+              {
+                num: 4,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: 'sage',
+                dateStr: '2026/12/08(火) 15:31:02.11',
+                userId: 'VipMaster0',
+                body: '>>2\n>>3\nおっ、バッチリ表示されてるな！\n名前の後ろに「#好きな文字」を入れるとトリップも付く仕様だぞ'
+              }
+            ]
+          },
+          {
+            id: 't_vip_2',
+            boardId: 'vip',
+            title: '寒い夜に一番うまい飲み物決定戦',
+            createdAt: now - 3600000 * 5,
+            updatedAt: now - 60000 * 18,
+            posts: [
+              {
+                num: 1,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 13:12:00.40',
+                userId: 'HotDrink1',
+                body: '12月だし温かい飲み物が恋しい季節だな\n俺はコーンポタージュ一択'
+              },
+              {
+                num: 2,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 13:14:22.19',
+                userId: 'Matcha222',
+                body: '>>1\n自販機の缶コンポタで最後までコーンが残るの好き'
+              },
+              {
+                num: 3,
+                name: '以下、VIPがお送りします',
+                trip: '',
+                mail: 'sage',
+                dateStr: '2026/12/08(火) 13:19:50.03',
+                userId: 'GingerTea',
+                body: 'ホットレモンか生姜湯だろ常識的に考えて'
+              }
+            ]
+          },
+          {
+            id: 't_nanJ_1',
+            boardId: 'nanJ',
+            title: '【定期】夕方6時、そろそろ晩飯の時間やね',
+            createdAt: now - 3600000 * 1,
+            updatedAt: now - 60000 * 2,
+            posts: [
+              {
+                num: 1,
+                name: 'それでも動く名無し',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 17:40:10.77',
+                userId: 'NanJMin01',
+                body: 'お前ら今日の晩飯なんや？\nワイは鍋にする予定やで'
+              },
+              {
+                num: 2,
+                name: 'それでも動く名無し',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 17:45:33.12',
+                userId: 'GyozaMan8',
+                body: '>>1\nええな、何鍋？ワイは冷凍餃子焼くだけや'
+              }
+            ]
+          },
+          {
+            id: 't_prog_1',
+            boardId: 'prog',
+            title: 'HTML + CSS + JS 1ファイルでWebアプリ作るの楽しすぎワロタ',
+            createdAt: now - 3600000 * 8,
+            updatedAt: now - 60000 * 45,
+            posts: [
+              {
+                num: 1,
+                name: 'デフォルトの名無しさん',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 10:05:11.90',
+                userId: 'DevZero01',
+                body: 'ビルド環境もnpmもいらないから思い立ったらすぐブラウザで動くのが最高やね\nSupabaseとか繋げばネット公開も一瞬や'
+              },
+              {
+                num: 2,
+                name: 'デフォルトの名無しさん',
+                trip: '',
+                mail: 'sage',
+                dateStr: '2026/12/08(火) 10:12:44.08',
+                userId: 'VanillaJS',
+                body: '>>1\nわかる。依存ゼロのバニラJSは精神衛生に良い'
+              }
+            ]
+          },
+          {
+            id: 't_food_1',
+            boardId: 'food',
+            title: '【飯テロ】お前らの最強の卵かけご飯(TKG)の食べ方教えて',
+            createdAt: now - 3600000 * 10,
+            updatedAt: now - 60000 * 90,
+            posts: [
+              {
+                num: 1,
+                name: 'ぱくぱく名無しさん',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 08:30:00.15',
+                userId: 'Tamago777',
+                body: 'ごま油＋塩昆布＋刻みネギが一番うまいと思うんだが異論ある？'
+              },
+              {
+                num: 2,
+                name: 'ぱくぱく名無しさん',
+                trip: '',
+                mail: '',
+                dateStr: '2026/12/08(火) 08:35:18.62',
+                userId: 'ButterSoy',
+                body: '>>1\nバター少し溶かしてだし醤油かけるのも罪深いぞ'
+              }
+            ]
+          }
+        ];
+      }
+
+      function generateRandomId() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let res = '';
+        for (let i = 0; i < 8; i++) {
+          res += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return res;
+      }
+
+      function format2chDate(ts) {
+        const d = new Date(ts);
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        const pad = (n, len = 2) => String(n).padStart(len, '0');
+        const y = d.getFullYear();
+        const m = pad(d.getMonth() + 1);
+        const day = pad(d.getDate());
+        const w = days[d.getDay()];
+        const hh = pad(d.getHours());
+        const mm = pad(d.getMinutes());
+        const ss = pad(d.getSeconds());
+        const ms = pad(Math.floor(d.getMilliseconds() / 10));
+        return `${y}/${m}/${day}(${w}) ${hh}:${mm}:${ss}.${ms}`;
+      }
+
+      function computeTrip(secret) {
+        if (!secret) return '';
+        let h1 = 0x811c9dc5;
+        let h2 = 0x12345678;
+        for (let i = 0; i < secret.length; i++) {
+          h1 ^= secret.charCodeAt(i);
+          h1 = Math.imul(h1, 0x01000193);
+          h2 = Math.imul(h2 ^ secret.charCodeAt(i), 0x5bd1e995);
+        }
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./';
+        let out = '';
+        const combined = (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+        for (let i = 0; i < 10; i++) {
+          const code = combined.charCodeAt(i % combined.length) + i * 7;
+          out += chars.charAt(code % chars.length);
+        }
+        return out;
+      }
+
+      function parseNameWithTrip(rawName, defaultName) {
+        const trimmed = (rawName || '').trim();
+        if (!trimmed) {
+          return { name: defaultName, trip: '' };
+        }
+        const idx = trimmed.indexOf('#');
+        if (idx === -1) {
+          return { name: trimmed.replace(/◆/g, '◇'), trip: '' };
+        }
+        const base = trimmed.slice(0, idx).replace(/◆/g, '◇') || defaultName;
+        const key = trimmed.slice(idx + 1);
+        return { name: base, trip: key ? '◆' + computeTrip(key) : '' };
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function loadOnlineConfig() {
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY) {
+          return { url: DEFAULT_SUPABASE_URL.replace(/\/+$/, ''), key: DEFAULT_SUPABASE_KEY };
+        }
+        try {
+          const raw = localStorage.getItem(ONLINE_CFG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.url && parsed.key) {
+              return { url: parsed.url.replace(/\/+$/, ''), key: parsed.key };
+            }
+          }
+        } catch (e) {
+          // ignore
+        }
+        return { url: '', key: '' };
+      }
+
+      function saveOnlineConfig(url, key) {
+        try {
+          if (!url || !key) {
+            localStorage.removeItem(ONLINE_CFG_KEY);
+          } else {
+            localStorage.setItem(ONLINE_CFG_KEY, JSON.stringify({ url: url.replace(/\/+$/, ''), key }));
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      let onlineConfig = loadOnlineConfig();
+
+      function isOnlineMode() {
+        return !!(onlineConfig.url && onlineConfig.key);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.threads) && parsed.threads.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // ignore
+        }
+        return {
+          currentBoardId: 'vip',
+          currentThreadId: 't_vip_1',
+          myUserId: generateRandomId(),
+          favorites: [],
+          darkMode: false,
+          twoPane: true,
+          threads: createInitialThreads()
+        };
+      }
+
+      let state = loadState();
+      let uiState = {
+        searchQuery: '',
+        sortBy: 'updated',
+        favOnly: false,
+        filterByUserId: null,
+        highlightPostNum: null,
+        threadSearchQuery: '',
+        replyMedia: [],
+        newThreadMedia: []
+      };
+
+      function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          if (file.type === 'image/gif') {
+            readFileAsDataUrl(file).then(resolve).catch(reject);
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 1024;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round(h * (maxDim / w));
+                  w = maxDim;
+                } else {
+                  w = Math.round(w * (maxDim / h));
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            };
+            img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleMediaFiles(fileList, targetArray, previewContainerId) {
+        const files = Array.from(fileList || []);
+        for (const file of files) {
+          if (targetArray.length >= 4) {
+            showToast('添付は1回の投稿につき最大4つまでです');
+            break;
+          }
+          try {
+            if (file.type.startsWith('image/')) {
+              const src = await compressImageFile(file);
+              targetArray.push({ type: 'image', src, name: file.name });
+            } else if (file.type.startsWith('video/')) {
+              if (file.size <= 4 * 1024 * 1024) {
+                const src = await readFileAsDataUrl(file);
+                targetArray.push({ type: 'video', src, name: file.name });
+              } else {
+                const objUrl = URL.createObjectURL(file);
+                targetArray.push({ type: 'video', src: objUrl, name: file.name, sessionOnly: true });
+                showToast('4MB超の動画は現在のセッションのみ表示されます');
+              }
+            } else {
+              showToast('画像または動画ファイルを選択してください');
+            }
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+        renderMediaPreview(targetArray, previewContainerId);
+      }
+
+      function renderMediaPreview(targetArray, containerId) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        box.innerHTML = '';
+        targetArray.forEach((item, idx) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'media-preview-item';
+          if (item.type === 'image') {
+            const img = document.createElement('img');
+            img.src = item.src;
+            img.alt = item.name || '添付画像';
+            wrap.appendChild(img);
+          } else {
+            const vid = document.createElement('video');
+            vid.src = item.src;
+            vid.muted = true;
+            vid.playsInline = true;
+            wrap.appendChild(vid);
+          }
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'media-remove-btn';
+          rm.textContent = '×';
+          rm.title = '削除';
+          rm.addEventListener('click', () => {
+            targetArray.splice(idx, 1);
+            renderMediaPreview(targetArray, containerId);
+          });
+          wrap.appendChild(rm);
+          box.appendChild(wrap);
+        });
+      }
+      let pollTimer = null;
+      let isSyncing = false;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      async function sbFetch(path, options = {}) {
+        const headers = Object.assign({
+          'apikey': onlineConfig.key,
+          'Authorization': 'Bearer ' + onlineConfig.key,
+          'Content-Type': 'application/json'
+        }, options.headers || {});
+        const res = await fetch(onlineConfig.url + '/rest/v1/' + path, Object.assign({}, options, { headers }));
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+      }
+
+      async function syncFromSupabase(silent = false) {
+        if (!isOnlineMode() || isSyncing) return;
+        isSyncing = true;
+        try {
+          const [threadsRows, postsRows] = await Promise.all([
+            sbFetch('threads?select=*&order=updated_at.desc'),
+            sbFetch('posts?select=*&order=num.asc')
+          ]);
+          const postsByThread = {};
+          (postsRows || []).forEach(p => {
+            if (!postsByThread[p.thread_id]) postsByThread[p.thread_id] = [];
+            postsByThread[p.thread_id].push({
+              num: p.num,
+              name: p.name,
+              trip: p.trip || '',
+              mail: p.mail || '',
+              dateStr: p.date_str,
+              userId: p.user_id,
+              body: p.body,
+              media: (() => { try { return JSON.parse(p.media_json || '[]'); } catch (e) { return []; } })()
+            });
+          });
+          state.threads = (threadsRows || []).map(t => ({
+            id: t.id,
+            boardId: t.board_id,
+            title: t.title,
+            createdAt: Number(t.created_at),
+            updatedAt: Number(t.updated_at),
+            posts: postsByThread[t.id] || []
+          }));
+          if (state.threads.length > 0 && !state.threads.some(t => t.id === state.currentThreadId)) {
+            const match = state.threads.find(t => t.boardId === state.currentBoardId) || state.threads[0];
+            state.currentThreadId = match.id;
+          }
+          renderThreadList();
+          renderThreadViewPreservingInput();
+          if (!silent) showToast('最新のスレッド・レスを取得しました');
+        } catch (err) {
+          if (!silent) showToast('同期エラー: ' + err.message);
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      function startPollingIfOnline() {
+        clearInterval(pollTimer);
+        if (isOnlineMode()) {
+          pollTimer = setInterval(() => {
+            syncFromSupabase(true);
+          }, 10000);
+        }
+      }
+
+      function getCurrentBoard() {
+        return DEFAULT_BOARDS.find(b => b.id === state.currentBoardId) || DEFAULT_BOARDS[0];
+      }
+
+      function getCurrentThread() {
+        return state.threads.find(t => t.id === state.currentThreadId) || null;
+      }
+
+      function calcIkioi(thread) {
+        const hours = Math.max(0.2, (Date.now() - thread.createdAt) / 3600000);
+        return Math.round((thread.posts.length / (hours / 24)));
+      }
+
+      function applyLayoutClasses() {
+        document.body.classList.toggle('dark-mode', !!state.darkMode);
+        const container = document.getElementById('appContainer');
+        container.classList.toggle('two-pane', !!state.twoPane);
+        document.getElementById('btnDarkToggle').textContent = state.darkMode ? '☀️ ライト' : '🌙 ダーク';
+        document.getElementById('btnLayoutToggle').classList.toggle('active', !!state.twoPane);
+        document.getElementById('btnFavFilter').classList.toggle('active', !!uiState.favOnly);
+
+        const badge = document.getElementById('syncBadge');
+        if (isOnlineMode()) {
+          badge.textContent = '🌐 オンライン共有中';
+          badge.classList.add('online');
+        } else {
+          badge.textContent = 'ローカルモード';
+          badge.classList.remove('online');
+        }
+      }
+
+      function renderBoardNav() {
+        const nav = document.getElementById('boardNav');
+        nav.innerHTML = '';
+        DEFAULT_BOARDS.forEach(board => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'board-tab' + (board.id === state.currentBoardId ? ' active' : '');
+          btn.textContent = board.name;
+          btn.addEventListener('click', () => {
+            state.currentBoardId = board.id;
+            uiState.favOnly = false;
+            uiState.filterByUserId = null;
+            uiState.highlightPostNum = null;
+            const firstInBoard = state.threads.find(t => t.boardId === board.id);
+            state.currentThreadId = firstInBoard ? firstInBoard.id : null;
+            saveState();
+            renderAll();
+          });
+          nav.appendChild(btn);
+        });
+      }
+
+      function renderThreadList() {
+        const board = getCurrentBoard();
+        document.getElementById('boardTitle').textContent = board.name;
+        document.getElementById('boardDesc').textContent = board.desc;
+
+        let list = state.threads.filter(t => {
+          if (uiState.favOnly) {
+            return state.favorites.includes(t.id);
+          }
+          return t.boardId === state.currentBoardId;
+        });
+
+        const q = uiState.searchQuery.trim().toLowerCase();
+        if (q) {
+          list = list.filter(t => t.title.toLowerCase().includes(q));
+        }
+
+        if (uiState.sortBy === 'updated') {
+          list.sort((a, b) => b.updatedAt - a.updatedAt);
+        } else if (uiState.sortBy === 'ikioi') {
+          list.sort((a, b) => calcIkioi(b) - calcIkioi(a));
+        } else if (uiState.sortBy === 'count') {
+          list.sort((a, b) => b.posts.length - a.posts.length);
+        }
+
+        document.getElementById('threadListHeading').textContent = uiState.favOnly
+          ? `お気に入りスレ (${list.length})`
+          : `スレッド一覧 (${list.length})`;
+
+        const ul = document.getElementById('threadList');
+        ul.innerHTML = '';
+
+        if (list.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'empty-state';
+          empty.textContent = uiState.favOnly ? 'お気に入りのスレッドはありません。' : 'スレッドがありません。「＋ 新規スレ立て」から作成できます。';
+          ul.appendChild(empty);
+          return;
+        }
+
+        list.forEach((thread, index) => {
+          const li = document.createElement('li');
+          li.className = 'thread-item' + (thread.id === state.currentThreadId ? ' active' : '');
+          const isFav = state.favorites.includes(thread.id);
+          const ikioi = calcIkioi(thread);
+
+          const mainDiv = document.createElement('div');
+          mainDiv.className = 'thread-item-main';
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'thread-item-title';
+          titleSpan.textContent = `${index + 1}: ${thread.title} (${thread.posts.length})`;
+
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'thread-item-meta';
+          const lastPost = thread.posts[thread.posts.length - 1];
+          metaDiv.innerHTML = `<span>勢い: ${ikioi}</span><span>最終: ${escapeHtml(lastPost ? lastPost.dateStr.slice(5, 16) : '')}</span>`;
+
+          mainDiv.appendChild(titleSpan);
+          mainDiv.appendChild(metaDiv);
+
+          const favBtn = document.createElement('button');
+          favBtn.type = 'button';
+          favBtn.className = 'fav-btn' + (isFav ? ' starred' : '');
+          favBtn.title = isFav ? 'お気に入り解除' : 'お気に入り登録';
+          favBtn.textContent = isFav ? '★' : '☆';
+          favBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.favorites.includes(thread.id)) {
+              state.favorites = state.favorites.filter(id => id !== thread.id);
+              showToast('お気に入りから削除しました');
+            } else {
+              state.favorites.push(thread.id);
+              showToast('お気に入りに追加しました');
+            }
+            saveState();
+            renderThreadList();
+          });
+
+          li.appendChild(mainDiv);
+          li.appendChild(favBtn);
+          li.addEventListener('click', () => {
+            state.currentThreadId = thread.id;
+            uiState.filterByUserId = null;
+            uiState.highlightPostNum = null;
+            uiState.threadSearchQuery = '';
+            saveState();
+            renderThreadList();
+            renderThreadView();
+            if (!state.twoPane || window.innerWidth <= 860) {
+              document.getElementById('threadView').scrollIntoView({ behavior: 'smooth' });
+            }
+          });
+
+          ul.appendChild(li);
+        });
+      }
+
+      function formatPostBodyHtml(body) {
+        const escaped = escapeHtml(body);
+        return escaped.replace(/&gt;&gt;(\d+(?:-\d+)?)/g, (match, numPart) => {
+          const firstNum = parseInt(numPart.split('-')[0], 10);
+          return `<span class="anchor-link" data-anchor="${firstNum}">${match}</span>`;
+        });
+      }
+
+      function computeBackrefs(posts) {
+        const map = {};
+        posts.forEach(p => {
+          const matches = p.body.match(/>>(\d+)/g) || [];
+          const seen = new Set();
+          matches.forEach(m => {
+            const target = parseInt(m.slice(2), 10);
+            if (!seen.has(target) && target !== p.num) {
+              seen.add(target);
+              if (!map[target]) map[target] = [];
+              map[target].push(p.num);
+            }
+          });
+        });
+        return map;
+      }
+
+      function isLikelyAA(body) {
+        return /[∧∨＿￣┃━─┌┐└┘├┤┬┴┼彡ﾐｼﾂヽノ／＼]/.test(body) && body.includes('\n');
+      }
+
+      function renderPostElement(post, idCounts, backrefs) {
+        const div = document.createElement('article');
+        div.className = 'post-card' + (uiState.highlightPostNum === post.num ? ' highlighted' : '');
+        div.id = `post-${post.num}`;
+
+        const meta = document.createElement('div');
+        meta.className = 'post-meta';
+
+        const numBtn = document.createElement('button');
+        numBtn.type = 'button';
+        numBtn.className = 'post-num-btn';
+        numBtn.textContent = `${post.num}`;
+        numBtn.title = `>>${post.num} に返信する`;
+        numBtn.addEventListener('click', () => insertAnchorToReply(post.num));
+
+        const colon1 = document.createTextNode(' ：');
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'post-name';
+        nameSpan.textContent = post.name;
+
+        meta.appendChild(numBtn);
+        meta.appendChild(colon1);
+        meta.appendChild(nameSpan);
+
+        if (post.trip) {
+          const tripSpan = document.createElement('span');
+          tripSpan.className = 'post-trip';
+          tripSpan.textContent = ' ' + post.trip;
+          meta.appendChild(tripSpan);
+        }
+
+        if (post.mail) {
+          const mailSpan = document.createElement('span');
+          mailSpan.className = 'post-mail';
+          mailSpan.textContent = ` [${post.mail}]`;
+          meta.appendChild(mailSpan);
+        }
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'post-date';
+        dateSpan.textContent = `：${post.dateStr} `;
+        meta.appendChild(dateSpan);
+
+        const count = idCounts[post.userId] || 1;
+        const idBtn = document.createElement('button');
+        idBtn.type = 'button';
+        idBtn.className = 'post-id-btn' + (count >= 3 ? ' many' : '');
+        idBtn.textContent = `ID:${post.userId}${count > 1 ? `(${count})` : ''}`;
+        idBtn.title = 'このIDのレスを抽出';
+        idBtn.addEventListener('click', () => {
+          uiState.filterByUserId = uiState.filterByUserId === post.userId ? null : post.userId;
+          renderThreadView();
+        });
+        meta.appendChild(idBtn);
+
+        const bodyDiv = document.createElement('div');
+        bodyDiv.className = 'post-body' + (isLikelyAA(post.body) ? ' post-aa' : '');
+        bodyDiv.innerHTML = formatPostBodyHtml(post.body);
+
+        div.appendChild(meta);
+        if (post.body) {
+          div.appendChild(bodyDiv);
+        }
+
+        if (Array.isArray(post.media) && post.media.length > 0) {
+          const mediaList = document.createElement('div');
+          mediaList.className = 'post-media-list';
+          post.media.forEach(m => {
+            if (m.type === 'image') {
+              const img = document.createElement('img');
+              img.className = 'post-media-img';
+              img.src = m.src;
+              img.alt = m.name || '投稿画像';
+              img.loading = 'lazy';
+              img.addEventListener('click', () => {
+                document.getElementById('lightboxImg').src = m.src;
+                document.getElementById('mediaLightbox').classList.add('open');
+              });
+              mediaList.appendChild(img);
+            } else if (m.type === 'video') {
+              const vid = document.createElement('video');
+              vid.className = 'post-media-video';
+              vid.src = m.src;
+              vid.controls = true;
+              vid.playsInline = true;
+              vid.preload = 'metadata';
+              mediaList.appendChild(vid);
+            }
+          });
+          div.appendChild(mediaList);
+        }
+
+        const refs = backrefs[post.num];
+        if (refs && refs.length > 0) {
+          const bar = document.createElement('div');
+          bar.className = 'backref-bar';
+          refs.forEach(refNum => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'backref-chip';
+            chip.textContent = `>>${refNum}`;
+            chip.dataset.anchor = String(refNum);
+            chip.addEventListener('click', () => scrollToPost(refNum));
+            bar.appendChild(chip);
+          });
+          div.appendChild(bar);
+        }
+
+        return div;
+      }
+
+      function insertAnchorToReply(num) {
+        const ta = document.getElementById('replyBody');
+        if (!ta) return;
+        const prefix = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
+        ta.value += `${prefix}>>${num}\n`;
+        ta.focus();
+      }
+
+      function scrollToPost(num) {
+        const target = document.getElementById(`post-${num}`);
+        if (target) {
+          uiState.highlightPostNum = num;
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.querySelectorAll('.post-card').forEach(el => el.classList.remove('highlighted'));
+          target.classList.add('highlighted');
+        } else {
+          showToast(`>>${num} は現在の表示範囲にありません`);
+        }
+      }
+
+      function renderThreadViewPreservingInput() {
+        const prevName = document.getElementById('replyName')?.value || '';
+        const prevMail = document.getElementById('replyMail')?.value || '';
+        const prevBody = document.getElementById('replyBody')?.value || '';
+        const wasFocused = document.activeElement && document.activeElement.id === 'replyBody';
+        renderThreadView();
+        if (document.getElementById('replyName')) {
+          document.getElementById('replyName').value = prevName;
+          document.getElementById('replyMail').value = prevMail;
+          document.getElementById('replyBody').value = prevBody;
+          if (wasFocused) document.getElementById('replyBody').focus();
+        }
+      }
+
+      function renderThreadView() {
+        const container = document.getElementById('threadView');
+        const thread = getCurrentThread();
+        if (!thread) {
+          container.innerHTML = '<div class="empty-state">スレッドが選択されていません。左の一覧から選ぶか、新規スレッドを作成してください。</div>';
+          return;
+        }
+
+        const board = DEFAULT_BOARDS.find(b => b.id === thread.boardId) || getCurrentBoard();
+        const isFav = state.favorites.includes(thread.id);
+
+        const idCounts = {};
+        thread.posts.forEach(p => {
+          idCounts[p.userId] = (idCounts[p.userId] || 0) + 1;
+        });
+        const backrefs = computeBackrefs(thread.posts);
+
+        let visiblePosts = thread.posts;
+        if (uiState.filterByUserId) {
+          visiblePosts = visiblePosts.filter(p => p.userId === uiState.filterByUserId);
+        }
+        const tq = uiState.threadSearchQuery.trim().toLowerCase();
+        if (tq) {
+          visiblePosts = visiblePosts.filter(p =>
+            p.body.toLowerCase().includes(tq) ||
+            p.name.toLowerCase().includes(tq) ||
+            p.userId.toLowerCase().includes(tq)
+          );
+        }
+
+        container.innerHTML = '';
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'thread-header';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'thread-title-row';
+
+        const h2 = document.createElement('h2');
+        h2.className = 'thread-main-title';
+        h2.textContent = thread.title;
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = 'btn';
+        favBtn.textContent = isFav ? '★ お気に入り済' : '☆ お気に入り';
+        favBtn.addEventListener('click', () => {
+          if (state.favorites.includes(thread.id)) {
+            state.favorites = state.favorites.filter(id => id !== thread.id);
+          } else {
+            state.favorites.push(thread.id);
+          }
+          saveState();
+          renderThreadList();
+          renderThreadView();
+        });
+
+        titleRow.appendChild(h2);
+        titleRow.appendChild(favBtn);
+        header.appendChild(titleRow);
+
+        const controls = document.createElement('div');
+        controls.className = 'thread-controls';
+
+        const searchIn = document.createElement('input');
+        searchIn.type = 'text';
+        searchIn.className = 'input-text';
+        searchIn.placeholder = 'スレ内検索...';
+        searchIn.value = uiState.threadSearchQuery;
+        searchIn.addEventListener('input', (e) => {
+          uiState.threadSearchQuery = e.target.value;
+          renderPostsOnly(thread, idCounts, backrefs);
+        });
+
+        const jumpList = document.createElement('button');
+        jumpList.type = 'button';
+        jumpList.className = 'btn mobile-only-btn';
+        jumpList.textContent = '▲ スレ一覧へ';
+        jumpList.addEventListener('click', () => {
+          document.getElementById('sidebarCol').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        const jumpLatest = document.createElement('button');
+        jumpLatest.type = 'button';
+        jumpLatest.className = 'btn';
+        jumpLatest.textContent = '▼ 書き込み欄へ';
+        jumpLatest.addEventListener('click', () => {
+          const box = document.getElementById('replyBox');
+          if (box) box.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        const infoSpan = document.createElement('span');
+        infoSpan.className = 'hint-text';
+        infoSpan.textContent = `板: ${board.name} / 総レス数: ${thread.posts.length} / 勢い: ${calcIkioi(thread)}`;
+
+        controls.appendChild(searchIn);
+        controls.appendChild(jumpList);
+        controls.appendChild(jumpLatest);
+        controls.appendChild(infoSpan);
+        header.appendChild(controls);
+        container.appendChild(header);
+
+        if (uiState.filterByUserId) {
+          const banner = document.createElement('div');
+          banner.className = 'id-filter-banner';
+          banner.innerHTML = `<span><strong>ID:${escapeHtml(uiState.filterByUserId)}</strong> のレスを抽出中（${visiblePosts.length}件）</span>`;
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'btn';
+          clearBtn.textContent = '抽出を解除';
+          clearBtn.addEventListener('click', () => {
+            uiState.filterByUserId = null;
+            renderThreadView();
+          });
+          banner.appendChild(clearBtn);
+          container.appendChild(banner);
+        }
+
+        const postsDiv = document.createElement('div');
+        postsDiv.className = 'posts-container';
+        postsDiv.id = 'postsContainer';
+
+        if (visiblePosts.length === 0) {
+          postsDiv.innerHTML = '<div class="empty-state">条件に一致するレスがありません。</div>';
+        } else {
+          visiblePosts.forEach(p => {
+            postsDiv.appendChild(renderPostElement(p, idCounts, backrefs));
+          });
+        }
+        container.appendChild(postsDiv);
+
+        const replyBox = document.createElement('div');
+        replyBox.className = 'reply-box';
+        replyBox.id = 'replyBox';
+
+        const isFull = thread.posts.length >= 1000;
+        if (isFull) {
+          replyBox.innerHTML = '<p style="margin:0; font-weight:bold; color:#c62828;">このスレッドは1000を超えました。新しいスレッドを立ててください。</p>';
+        } else {
+          replyBox.innerHTML = `
+            <h3 class="reply-box-title">レスを投稿する</h3>
+            <form id="replyForm">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="replyName">名前</label>
+                  <input type="text" id="replyName" class="input-text" placeholder="省略可（#文字 でトリップ）">
+                </div>
+                <div class="form-field">
+                  <label for="replyMail">メール</label>
+                  <input type="text" id="replyMail" class="input-text" placeholder="sage で上げずに投稿">
+                </div>
+              </div>
+              <div class="aa-bar">
+                <span class="hint-text">定型・顔文字:</span>
+                <button type="button" class="aa-btn" data-insert="(´・ω・｀)">(´・ω・｀)</button>
+                <button type="button" class="aa-btn" data-insert="(｀・ω・´)">(｀・ω・´)</button>
+                <button type="button" class="aa-btn" data-insert="ｷﾀ━━━━(ﾟ∀ﾟ)━━━━!!">ｷﾀ━━━━(ﾟ∀ﾟ)━━━━!!</button>
+                <button type="button" class="aa-btn" data-insert="orz">orz</button>
+                <button type="button" class="aa-btn" data-insert="草">草</button>
+              </div>
+              <textarea id="replyBody" class="textarea-box reply-textarea" placeholder="書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）"></textarea>
+              <div class="media-upload-row">
+                <label class="media-file-label" for="replyMediaInput">📷 画像・🎬 動画を追加</label>
+                <input type="file" id="replyMediaInput" accept="image/*,video/*" multiple style="display:none;">
+                <span class="hint-text">写真・GIF・動画を選択可（最大4つ）</span>
+              </div>
+              <div class="media-preview-list" id="replyMediaPreview"></div>
+              <div class="reply-actions">
+                <span class="hint-text">あなたのID: <code>${escapeHtml(state.myUserId)}</code></span>
+                <button type="submit" class="btn btn-primary" id="btnSubmitReply">書き込む</button>
+              </div>
+            </form>
+          `;
+        }
+        container.appendChild(replyBox);
+
+        if (!isFull) {
+          renderMediaPreview(uiState.replyMedia, 'replyMediaPreview');
+          document.getElementById('replyMediaInput').addEventListener('change', async (e) => {
+            await handleMediaFiles(e.target.files, uiState.replyMedia, 'replyMediaPreview');
+            e.target.value = '';
+          });
+
+          replyBox.querySelectorAll('.aa-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const ta = document.getElementById('replyBody');
+              ta.value += btn.dataset.insert;
+              ta.focus();
+            });
+          });
+
+          document.getElementById('replyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawName = document.getElementById('replyName').value;
+            const mail = document.getElementById('replyMail').value.trim();
+            const body = document.getElementById('replyBody').value;
+            if (!body.trim() && uiState.replyMedia.length === 0) {
+              showToast('本文または画像・動画を入力してください');
+              return;
+            }
+
+            const submitBtn = document.getElementById('btnSubmitReply');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '送信中...';
+
+            const parsedName = parseNameWithTrip(rawName, board.defaultName);
+            const nowTs = Date.now();
+            const nextNum = thread.posts.length + 1;
+            const attachedMedia = uiState.replyMedia.map(m => ({ type: m.type, src: m.src, name: m.name }));
+            const newPost = {
+              num: nextNum,
+              name: parsedName.name,
+              trip: parsedName.trip,
+              mail: mail,
+              dateStr: format2chDate(nowTs),
+              userId: state.myUserId,
+              body: body.replace(/\r\n/g, '\n'),
+              media: attachedMedia
+            };
+
+            if (isOnlineMode()) {
+              try {
+                const latestPosts = await sbFetch(`posts?thread_id=eq.${encodeURIComponent(thread.id)}&select=num&order=num.desc&limit=1`);
+                const serverNum = latestPosts && latestPosts.length > 0 ? latestPosts[0].num + 1 : 1;
+                newPost.num = serverNum;
+
+                await sbFetch('posts', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    thread_id: thread.id,
+                    num: newPost.num,
+                    name: newPost.name,
+                    trip: newPost.trip,
+                    mail: newPost.mail,
+                    date_str: newPost.dateStr,
+                    user_id: newPost.userId,
+                    body: newPost.body,
+                    media_json: JSON.stringify(attachedMedia.filter(m => !m.sessionOnly))
+                  })
+                });
+                if (mail.toLowerCase() !== 'sage') {
+                  await sbFetch(`threads?id=eq.${encodeURIComponent(thread.id)}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ updated_at: nowTs })
+                  });
+                }
+                await syncFromSupabase(true);
+                uiState.replyMedia = [];
+            uiState.highlightPostNum = newPost.num;
+                renderThreadView();
+                showToast(`オンラインに >>${newPost.num} を投稿しました`);
+              } catch (err) {
+                showToast('投稿失敗: ' + err.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = '書き込む';
+                return;
+              }
+            } else {
+              thread.posts.push(newPost);
+              if (mail.toLowerCase() !== 'sage') {
+                thread.updatedAt = nowTs;
+              }
+              uiState.replyMedia = [];
+            uiState.highlightPostNum = newPost.num;
+              saveState();
+              renderThreadList();
+              renderThreadView();
+              showToast(`レス >>${newPost.num} を投稿しました`);
+            }
+
+            const postedEl = document.getElementById(`post-${newPost.num}`);
+            if (postedEl) postedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        }
+      }
+
+      function renderPostsOnly(thread, idCounts, backrefs) {
+        const postsDiv = document.getElementById('postsContainer');
+        if (!postsDiv) return;
+        let visiblePosts = thread.posts;
+        if (uiState.filterByUserId) {
+          visiblePosts = visiblePosts.filter(p => p.userId === uiState.filterByUserId);
+        }
+        const tq = uiState.threadSearchQuery.trim().toLowerCase();
+        if (tq) {
+          visiblePosts = visiblePosts.filter(p =>
+            p.body.toLowerCase().includes(tq) ||
+            p.name.toLowerCase().includes(tq) ||
+            p.userId.toLowerCase().includes(tq)
+          );
+        }
+        postsDiv.innerHTML = '';
+        if (visiblePosts.length === 0) {
+          postsDiv.innerHTML = '<div class="empty-state">条件に一致するレスがありません。</div>';
+        } else {
+          visiblePosts.forEach(p => {
+            postsDiv.appendChild(renderPostElement(p, idCounts, backrefs));
+          });
+        }
+      }
+
+      // Anchor Hover & Click Handling
+      const anchorPopup = document.getElementById('anchorPopup');
+
+      function showAnchorPopup(targetEl, anchorNum) {
+        const thread = getCurrentThread();
+        if (!thread) return;
+        const post = thread.posts.find(p => p.num === anchorNum);
+        if (!post) return;
+
+        anchorPopup.innerHTML = `
+          <div class="post-meta">
+            <strong>${post.num}</strong> ：<span class="post-name">${escapeHtml(post.name)}</span>
+            ${post.trip ? `<span class="post-trip">${escapeHtml(post.trip)}</span>` : ''}
+            <span class="post-date">：${escapeHtml(post.dateStr)} ID:${escapeHtml(post.userId)}</span>
+          </div>
+          <div class="post-body" style="margin-left:10px;">${escapeHtml(post.body)}</div>
+        `;
+        anchorPopup.style.display = 'block';
+
+        const rect = targetEl.getBoundingClientRect();
+        const top = Math.min(window.innerHeight - anchorPopup.offsetHeight - 12, rect.bottom + 6);
+        const left = Math.min(window.innerWidth - anchorPopup.offsetWidth - 12, Math.max(12, rect.left));
+        anchorPopup.style.top = Math.max(12, top) + 'px';
+        anchorPopup.style.left = left + 'px';
+      }
+
+      document.getElementById('threadView').addEventListener('mouseover', (e) => {
+        const el = e.target.closest('[data-anchor]');
+        if (el) showAnchorPopup(el, parseInt(el.dataset.anchor, 10));
+      });
+
+      document.getElementById('threadView').addEventListener('mouseout', (e) => {
+        const el = e.target.closest('[data-anchor]');
+        if (el) anchorPopup.style.display = 'none';
+      });
+
+      document.getElementById('threadView').addEventListener('click', (e) => {
+        const el = e.target.closest('.anchor-link');
+        if (el) {
+          anchorPopup.style.display = 'none';
+          scrollToPost(parseInt(el.dataset.anchor, 10));
+        }
+      });
+
+      document.addEventListener('touchstart', (e) => {
+        if (!e.target.closest('[data-anchor]') && !e.target.closest('#anchorPopup')) {
+          anchorPopup.style.display = 'none';
+        }
+      }, { passive: true });
+
+      // Global Controls
+      document.getElementById('btnRefresh').addEventListener('click', () => {
+        if (isOnlineMode()) {
+          syncFromSupabase(false);
+        } else {
+          renderAll();
+          showToast('表示を更新しました（ローカルモード）');
+        }
+      });
+
+      document.getElementById('threadSearch').addEventListener('input', (e) => {
+        uiState.searchQuery = e.target.value;
+        renderThreadList();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        uiState.sortBy = e.target.value;
+        renderThreadList();
+      });
+
+      document.getElementById('btnFavFilter').addEventListener('click', () => {
+        uiState.favOnly = !uiState.favOnly;
+        applyLayoutClasses();
+        renderThreadList();
+      });
+
+      document.getElementById('btnLayoutToggle').addEventListener('click', () => {
+        state.twoPane = !state.twoPane;
+        saveState();
+        applyLayoutClasses();
+      });
+
+      document.getElementById('btnDarkToggle').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyLayoutClasses();
+      });
+
+      // New Thread Modal
+      const newThreadModal = document.getElementById('newThreadModal');
+      document.getElementById('btnNewThread').addEventListener('click', () => {
+        newThreadModal.classList.add('open');
+        document.getElementById('newThreadTitle').focus();
+      });
+
+      function closeNewThreadModal() {
+        newThreadModal.classList.remove('open');
+      }
+
+      document.getElementById('btnCloseModal').addEventListener('click', closeNewThreadModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeNewThreadModal);
+
+      document.getElementById('newThreadMediaInput').addEventListener('change', async (e) => {
+        await handleMediaFiles(e.target.files, uiState.newThreadMedia, 'newThreadMediaPreview');
+        e.target.value = '';
+      });
+
+      document.getElementById('mediaLightbox').addEventListener('click', () => {
+        document.getElementById('mediaLightbox').classList.remove('open');
+      });
+
+      document.getElementById('newThreadForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('newThreadTitle').value.trim();
+        const rawName = document.getElementById('newThreadName').value;
+        const mail = document.getElementById('newThreadMail').value.trim();
+        const body = document.getElementById('newThreadBody').value;
+        if (!title || (!body.trim() && uiState.newThreadMedia.length === 0)) {
+          showToast('タイトルと本文（または画像・動画）を入力してください');
+          return;
+        }
+
+        const submitBtn = document.getElementById('btnSubmitNewThread');
+        submitBtn.disabled = true;
+        submitBtn.textContent = '作成中...';
+
+        const board = getCurrentBoard();
+        const parsedName = parseNameWithTrip(rawName, board.defaultName);
+        const nowTs = Date.now();
+        const threadId = 't_' + nowTs + '_' + Math.floor(Math.random() * 1000);
+        const ntMedia = uiState.newThreadMedia.map(m => ({ type: m.type, src: m.src, name: m.name }));
+        const firstPost = {
+          num: 1,
+          name: parsedName.name,
+          trip: parsedName.trip,
+          mail: mail,
+          dateStr: format2chDate(nowTs),
+          userId: state.myUserId,
+          body: body.replace(/\r\n/g, '\n'),
+          media: ntMedia
+        };
+
+        if (isOnlineMode()) {
+          try {
+            await sbFetch('threads', {
+              method: 'POST',
+              body: JSON.stringify({
+                id: threadId,
+                board_id: board.id,
+                title: title,
+                created_at: nowTs,
+                updated_at: nowTs
+              })
+            });
+            await sbFetch('posts', {
+              method: 'POST',
+              body: JSON.stringify({
+                thread_id: threadId,
+                num: 1,
+                name: firstPost.name,
+                trip: firstPost.trip,
+                mail: firstPost.mail,
+                date_str: firstPost.dateStr,
+                user_id: firstPost.userId,
+                body: firstPost.body,
+                media_json: JSON.stringify(ntMedia.filter(m => !m.sessionOnly))
+              })
+            });
+            state.currentThreadId = threadId;
+            await syncFromSupabase(true);
+            showToast('オンラインに新しいスレッドを立てました');
+          } catch (err) {
+            showToast('スレ立て失敗: ' + err.message);
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'スレッドを立てる';
+            return;
+          }
+        } else {
+          state.threads.unshift({
+            id: threadId,
+            boardId: board.id,
+            title: title,
+            createdAt: nowTs,
+            updatedAt: nowTs,
+            posts: [firstPost]
+          });
+          state.currentThreadId = threadId;
+          saveState();
+          showToast('新しいスレッドを立てました');
+        }
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'スレッドを立てる';
+        uiState.favOnly = false;
+        uiState.filterByUserId = null;
+        uiState.highlightPostNum = null;
+        uiState.newThreadMedia = [];
+        renderMediaPreview([], 'newThreadMediaPreview');
+        document.getElementById('newThreadForm').reset();
+        closeNewThreadModal();
+        renderAll();
+      });
+
+      // Share / Supabase Config Modal
+      const shareModal = document.getElementById('shareModal');
+      document.getElementById('btnShareConfig').addEventListener('click', () => {
+        document.getElementById('cfgSupabaseUrl').value = onlineConfig.url || '';
+        document.getElementById('cfgSupabaseKey').value = onlineConfig.key || '';
+        shareModal.classList.add('open');
+      });
+      document.getElementById('btnCloseShareModal').addEventListener('click', () => shareModal.classList.remove('open'));
+      document.getElementById('btnCancelShare').addEventListener('click', () => shareModal.classList.remove('open'));
+
+      document.getElementById('btnCopySql').addEventListener('click', () => {
+        const sql = document.getElementById('sqlSnippet').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sql).then(() => showToast('SQLをコピーしました')).catch(() => fallbackCopy(sql));
+        } else {
+          fallbackCopy(sql);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('SQLをコピーしました');
+        } catch (e) {
+          showToast('コピーに失敗しました');
+        }
+        document.body.removeChild(ta);
+      }
+
+      document.getElementById('shareConfigForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = document.getElementById('cfgSupabaseUrl').value.trim().replace(/\/+$/, '');
+        const key = document.getElementById('cfgSupabaseKey').value.trim();
+        if (!url || !key) {
+          showToast('URLとKeyの両方を入力してください');
+          return;
+        }
+        onlineConfig = { url, key };
+        saveOnlineConfig(url, key);
+        shareModal.classList.remove('open');
+        applyLayoutClasses();
+        await syncFromSupabase(false);
+        startPollingIfOnline();
+      });
+
+      document.getElementById('btnDisconnectOnline').addEventListener('click', () => {
+        onlineConfig = { url: '', key: '' };
+        saveOnlineConfig('', '');
+        clearInterval(pollTimer);
+        state = loadState();
+        shareModal.classList.remove('open');
+        renderAll();
+        showToast('ローカルモードに切り替えました');
+      });
+
+      // Reset Modal
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('btnResetData').addEventListener('click', () => {
+        resetModal.classList.add('open');
+      });
+      document.getElementById('btnCloseResetModal').addEventListener('click', () => resetModal.classList.remove('open'));
+      document.getElementById('btnCancelReset').addEventListener('click', () => resetModal.classList.remove('open'));
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
+        state = {
+          currentBoardId: 'vip',
+          currentThreadId: 't_vip_1',
+          myUserId: generateRandomId(),
+          favorites: [],
+          darkMode: state.darkMode,
+          twoPane: state.twoPane,
+          threads: createInitialThreads()
+        };
+        uiState.favOnly = false;
+        uiState.filterByUserId = null;
+        uiState.highlightPostNum = null;
+        uiState.searchQuery = '';
+        uiState.threadSearchQuery = '';
+        document.getElementById('threadSearch').value = '';
+        saveState();
+        resetModal.classList.remove('open');
+        renderAll();
+        showToast('ローカルデータを初期化しました');
+      });
+
+      function renderAll() {
+        applyLayoutClasses();
+        renderBoardNav();
+        renderThreadList();
+        renderThreadView();
+      }
+
+      renderAll();
+      if (isOnlineMode()) {
+        syncFromSupabase(true);
+        startPollingIfOnline();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1108,8 +1108,8 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
   <script>
     (function () {
       // ▼ ネット公開時はここに自分のSupabase URLとAnon Keyを入れると全員が自動接続します ▼
-      const DEFAULT_SUPABASE_URL = '';
-      const DEFAULT_SUPABASE_KEY = '';
+      const DEFAULT_SUPABASE_URL = 'https://kpldoxqiyzwgvfyhcfcu.supabase.co';
+      const DEFAULT_SUPABASE_KEY = 'sb_publishable_0nChT5kCrzal8uXbnIAlsQ_74V0iHCJ';
 
       const STORAGE_KEY = 'retro_2ch_bbs_v1';
       const ONLINE_CFG_KEY = 'retro_2ch_bbs_online_cfg_v1';
@@ -1574,11 +1574,14 @@ create policy "public_insert_posts" on posts for insert with check (true);</div>
       }
 
       async function sbFetch(path, options = {}) {
-        const headers = Object.assign({
+        const baseHeaders = {
           'apikey': onlineConfig.key,
-          'Authorization': 'Bearer ' + onlineConfig.key,
           'Content-Type': 'application/json'
-        }, options.headers || {});
+        };
+        if (onlineConfig.key.startsWith('eyJ')) {
+          baseHeaders['Authorization'] = 'Bearer ' + onlineConfig.key;
+        }
+        const headers = Object.assign(baseHeaders, options.headers || {});
         const res = await fetch(onlineConfig.url + '/rest/v1/' + path, Object.assign({}, options, { headers }));
         if (!res.ok) {
           const errText = await res.text();

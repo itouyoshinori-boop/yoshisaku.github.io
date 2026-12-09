@@ -1138,6 +1138,160 @@
         width: calc(100% - 8px);
       }
     }
+
+    /* Shooting Mini-Game Overlay (Android / iOS / Desktop) */
+    .game-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: #0a0e17;
+      color: #f1f5f9;
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+    }
+
+    .game-overlay.open {
+      display: flex;
+    }
+
+    .game-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+      background: #131a29;
+      border-bottom: 1px solid #2b354b;
+      font-size: 12px;
+    }
+
+    .game-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-weight: bold;
+    }
+
+    .game-stat-chip {
+      background: #1d273b;
+      border: 1px solid #334155;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .game-stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #162038 0%, #070b14 100%);
+    }
+
+    #miniGameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .game-modal-box {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 11, 20, 0.82);
+      padding: 16px;
+      z-index: 5;
+    }
+
+    .game-modal-card {
+      background: #141c2e;
+      border: 1px solid #3b4b6b;
+      border-radius: 8px;
+      padding: 18px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .game-touch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: #111827;
+      border-top: 1px solid #2b354b;
+    }
+
+    .game-pad-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .game-ctrl-btn {
+      min-width: 52px;
+      min-height: 46px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .game-ctrl-btn:active, .game-ctrl-btn.pressed {
+      background: #334155;
+      transform: scale(0.96);
+    }
+
+    .game-fire-btn {
+      min-width: 84px;
+      min-height: 48px;
+      border-radius: 999px;
+      border: 2px solid #fca5a5;
+      background: #dc2626;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .game-fire-btn:active, .game-fire-btn.pressed {
+      background: #ef4444;
+      transform: scale(0.96);
+    }
+
+    .game-bomb-btn {
+      min-width: 64px;
+      min-height: 46px;
+      border-radius: 8px;
+      border: 1px solid #fbbf24;
+      background: #b45309;
+      color: #fffbeb;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+      touch-action: none;
+    }
   </style>
 </head>
 <body>
@@ -1150,6 +1304,7 @@
     <div class="toolbar-actions">
       <button type="button" class="btn btn-toolbar" id="btnRefresh">🔄 更新</button>
       <button type="button" class="btn btn-toolbar" id="btnNewThread">＋ 新規スレ立て</button>
+      <button type="button" class="btn btn-toolbar" id="btnMiniGame">🎮 シューティング</button>
       <button type="button" class="btn btn-toolbar" id="btnShareConfig">🌐 共有設定</button>
       <button type="button" class="btn btn-toolbar" id="btnFavFilter">★ お気に入り</button>
       <button type="button" class="btn btn-toolbar" id="btnLayoutToggle">2ペイン切替</button>
@@ -1355,6 +1510,62 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
 
   <div class="lightbox-backdrop" id="mediaLightbox" role="dialog" aria-modal="true" aria-label="画像拡大表示">
     <img id="lightboxImg" src="" alt="拡大画像">
+  </div>
+
+  <!-- Shooting Mini-Game Overlay -->
+  <div class="game-overlay" id="miniGameOverlay" role="dialog" aria-modal="true" aria-label="2ch風シューティングミニゲーム">
+    <div class="game-topbar">
+      <div class="game-stats">
+        <span class="game-stat-chip">SCORE: <span id="mgScore">0</span></span>
+        <span class="game-stat-chip">WAVE: <span id="mgWave">1</span></span>
+        <span class="game-stat-chip" style="color:#fda4af;">HP: <span id="mgHp">❤❤❤</span></span>
+        <span class="game-stat-chip" style="color:#fde047;">BOMB: <span id="mgBombs">2</span></span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn btn-toolbar" id="btnMgAutoFire">オート射撃: ON</button>
+        <button type="button" class="btn btn-toolbar" id="btnMgMute">🔊 音ON</button>
+        <button type="button" class="btn btn-toolbar" id="btnMgClose">✕ 閉じる</button>
+      </div>
+    </div>
+
+    <div class="game-stage-wrap" id="mgStageWrap">
+      <canvas id="miniGameCanvas"></canvas>
+
+      <!-- Start / GameOver Overlay Card -->
+      <div class="game-modal-box" id="mgMenuBox">
+        <div class="game-modal-card">
+          <div style="font-size:11px; color:#fca5a5; font-weight:bold; letter-spacing:0.08em; margin-bottom:4px;">2ch風 弾幕ミニゲーム</div>
+          <h3 id="mgMenuTitle" style="margin:0 0 8px; font-size:20px; color:#fff;">AAゾンビ撃退シューティング</h3>
+          <p id="mgMenuDesc" style="margin:0 0 12px; font-size:12px; color:#cbd5e1; line-height:1.5;">
+            画面なぞり（または左右ボタン / WASD・矢印）で移動して迫りくるAAゾンビを撃破しよう！<br>
+            アイテム（⚡連射 / 🌟3WAY / ❤回復）でパワーアップ！
+          </p>
+          <div id="mgResultBox" style="display:none; background:#0f172a; border:1px solid #334155; border-radius:6px; padding:10px; margin-bottom:12px; font-size:13px;">
+            <div>最終スコア: <strong id="mgFinalScore" style="color:#fde047; font-size:16px;">0</strong></div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:2px;">到達ウェーブ: <span id="mgFinalWave">1</span> / ハイスコア: <span id="mgHighScore">0</span></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn btn-primary" id="btnMgStart" style="justify-content:center; min-height:42px; font-size:14px;">ゲームスタート</button>
+            <button type="button" class="btn" id="btnMgPostScore" style="display:none; justify-content:center; min-height:40px; background:#1e293b; color:#93c5fd; border-color:#3b82f6;">📝 スコアをスレに書き込む</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Android / iOS Bottom Touch Controls -->
+    <div class="game-touch-bar">
+      <div class="game-pad-group">
+        <button type="button" class="game-ctrl-btn" id="mgBtnLeft" aria-label="左移動">◀</button>
+        <button type="button" class="game-ctrl-btn" id="mgBtnRight" aria-label="右移動">▶</button>
+      </div>
+      <div style="font-size:11px; color:#94a3b8; text-align:center;" class="mg-hint-mid">
+        画面ドラッグでも移動可
+      </div>
+      <div class="game-pad-group">
+        <button type="button" class="game-bomb-btn" id="mgBtnBomb">💥 ボム</button>
+        <button type="button" class="game-fire-btn" id="mgBtnFire">FIRE</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -3296,6 +3507,569 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
         syncFromSupabase(true);
         startPollingIfOnline();
       }
+
+      // --- 2ch-style Shooting Mini-Game (Android / iOS / Desktop) ---
+      (function initMiniGame() {
+        const overlay = document.getElementById('miniGameOverlay');
+        const stageWrap = document.getElementById('mgStageWrap');
+        const canvas = document.getElementById('miniGameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const menuBox = document.getElementById('mgMenuBox');
+        const menuTitle = document.getElementById('mgMenuTitle');
+        const menuDesc = document.getElementById('mgMenuDesc');
+        const resultBox = document.getElementById('mgResultBox');
+        const btnStart = document.getElementById('btnMgStart');
+        const btnPostScore = document.getElementById('btnMgPostScore');
+        const btnAutoFire = document.getElementById('btnMgAutoFire');
+        const btnMute = document.getElementById('btnMgMute');
+
+        const elScore = document.getElementById('mgScore');
+        const elWave = document.getElementById('mgWave');
+        const elHp = document.getElementById('mgHp');
+        const elBombs = document.getElementById('mgBombs');
+
+        const MG_HS_KEY = 'retro_2ch_minigame_hs_v1';
+        let highScore = 0;
+        try { highScore = parseInt(localStorage.getItem(MG_HS_KEY) || '0', 10) || 0; } catch (e) {}
+
+        let audioCtx = null;
+        let muted = false;
+        function unlockAudio() {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx) {
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            try {
+              const b = audioCtx.createBuffer(1, 1, 22050);
+              const src = audioCtx.createBufferSource();
+              src.buffer = b;
+              src.connect(audioCtx.destination);
+              src.start(0);
+            } catch (e) {}
+          }
+        }
+        function playTone(freq, dur, type = 'square', vol = 0.08) {
+          if (muted || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.45), now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        }
+
+        const mg = {
+          running: false,
+          rafId: null,
+          w: 360,
+          h: 480,
+          score: 0,
+          wave: 1,
+          hp: 3,
+          maxHp: 5,
+          bombs: 2,
+          autoFire: true,
+          powerLevel: 1,
+          rapidTimer: 0,
+          invulnTimer: 0,
+          fireTimer: 0,
+          spawnTimer: 0,
+          waveKills: 0,
+          waveTarget: 12,
+          player: { x: 180, y: 420, w: 34, h: 28, speed: 340 },
+          keys: { left: false, right: false, up: false, down: false, fire: false },
+          touchDragId: null,
+          touchLastX: 0,
+          touchLastY: 0,
+          bullets: [],
+          enemies: [],
+          items: [],
+          particles: [],
+          stars: []
+        };
+
+        function resizeCanvas() {
+          const rect = stageWrap.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          mg.w = Math.max(240, Math.floor(rect.width));
+          mg.h = Math.max(240, Math.floor(rect.height));
+          canvas.width = Math.floor(mg.w * dpr);
+          canvas.height = Math.floor(mg.h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          mg.player.x = Math.max(20, Math.min(mg.w - 20, mg.player.x));
+          mg.player.y = Math.max(60, Math.min(mg.h - 26, mg.player.y || mg.h - 40));
+          if (mg.stars.length === 0) {
+            for (let i = 0; i < 45; i++) {
+              mg.stars.push({ x: Math.random() * mg.w, y: Math.random() * mg.h, s: 1 + Math.random() * 2, v: 25 + Math.random() * 55 });
+            }
+          }
+        }
+
+        function updateHUD() {
+          elScore.textContent = mg.score;
+          elWave.textContent = mg.wave;
+          elHp.textContent = mg.hp > 0 ? '❤'.repeat(mg.hp) : '0';
+          elBombs.textContent = mg.bombs;
+        }
+
+        function spawnEnemy() {
+          const r = Math.random();
+          let kind = 'normal';
+          let label = '(´･ω･`)';
+          let hp = 1 + Math.floor((mg.wave - 1) / 2);
+          let speed = 75 + mg.wave * 11 + Math.random() * 30;
+          let color = '#86efac';
+          let size = 26;
+          let pts = 100;
+
+          if (mg.wave >= 2 && r < 0.25) {
+            kind = 'fast';
+            label = 'ｷﾀ(ﾟ∀ﾟ)';
+            hp = 1;
+            speed = 145 + mg.wave * 14;
+            color = '#fde047';
+            pts = 150;
+          } else if (mg.wave >= 3 && r > 0.85) {
+            kind = 'tank';
+            label = '【荒らし】';
+            hp = 5 + mg.wave * 2;
+            speed = 48 + mg.wave * 5;
+            color = '#f87171';
+            size = 38;
+            pts = 350;
+          }
+
+          mg.enemies.push({
+            x: 28 + Math.random() * (mg.w - 56),
+            y: -26,
+            vx: (Math.random() - 0.5) * (kind === 'fast' ? 85 : 30),
+            vy: speed,
+            hp,
+            maxHp: hp,
+            label,
+            color,
+            size,
+            pts
+          });
+        }
+
+        function spawnParticles(x, y, color, count) {
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 140;
+            mg.particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 0.35 + Math.random() * 0.25,
+              color
+            });
+          }
+        }
+
+        function triggerBomb() {
+          if (!mg.running || mg.bombs <= 0) return;
+          mg.bombs--;
+          playTone(150, 0.35, 'sawtooth', 0.14);
+          mg.enemies.forEach(en => {
+            mg.score += en.pts;
+            mg.waveKills++;
+            spawnParticles(en.x, en.y, '#fde047', 10);
+          });
+          mg.enemies = [];
+          updateHUD();
+        }
+
+        function startGame() {
+          unlockAudio();
+          resizeCanvas();
+          mg.score = 0;
+          mg.wave = 1;
+          mg.hp = 3;
+          mg.bombs = 2;
+          mg.powerLevel = 1;
+          mg.rapidTimer = 0;
+          mg.invulnTimer = 0;
+          mg.waveKills = 0;
+          mg.waveTarget = 12;
+          mg.bullets = [];
+          mg.enemies = [];
+          mg.items = [];
+          mg.particles = [];
+          mg.player.x = mg.w / 2;
+          mg.player.y = mg.h - 42;
+          mg.running = true;
+          menuBox.style.display = 'none';
+          updateHUD();
+        }
+
+        function endGame() {
+          mg.running = false;
+          playTone(110, 0.45, 'sawtooth', 0.14);
+          if (mg.score > highScore) {
+            highScore = mg.score;
+            try { localStorage.setItem(MG_HS_KEY, String(highScore)); } catch (e) {}
+          }
+          menuTitle.textContent = 'GAME OVER';
+          menuDesc.textContent = 'お疲れ様！スコアを掲示板に書き込むこともできるぞ。';
+          document.getElementById('mgFinalScore').textContent = mg.score;
+          document.getElementById('mgFinalWave').textContent = mg.wave;
+          document.getElementById('mgHighScore').textContent = highScore;
+          resultBox.style.display = 'block';
+          btnPostScore.style.display = 'inline-flex';
+          btnStart.textContent = 'もう一度プレイ';
+          menuBox.style.display = 'flex';
+        }
+
+        function step(dt) {
+          // Stars
+          mg.stars.forEach(st => {
+            st.y += st.v * dt;
+            if (st.y > mg.h) { st.y = -4; st.x = Math.random() * mg.w; }
+          });
+
+          if (!mg.running) return;
+
+          // Player move
+          let dx = 0, dy = 0;
+          if (mg.keys.left) dx -= 1;
+          if (mg.keys.right) dx += 1;
+          if (mg.keys.up) dy -= 1;
+          if (mg.keys.down) dy += 1;
+          if (dx !== 0 || dy !== 0) {
+            const len = Math.hypot(dx, dy);
+            mg.player.x += (dx / len) * mg.player.speed * dt;
+            mg.player.y += (dy / len) * mg.player.speed * dt;
+          }
+          mg.player.x = Math.max(22, Math.min(mg.w - 22, mg.player.x));
+          mg.player.y = Math.max(50, Math.min(mg.h - 24, mg.player.y));
+
+          if (mg.invulnTimer > 0) mg.invulnTimer -= dt;
+          if (mg.rapidTimer > 0) mg.rapidTimer -= dt;
+
+          // Shooting
+          mg.fireTimer -= dt;
+          const fireInterval = mg.rapidTimer > 0 ? 0.09 : 0.16;
+          if ((mg.autoFire || mg.keys.fire) && mg.fireTimer <= 0) {
+            mg.fireTimer = fireInterval;
+            playTone(760, 0.05, 'square', 0.045);
+            if (mg.powerLevel >= 2) {
+              mg.bullets.push({ x: mg.player.x, y: mg.player.y - 16, vx: 0, vy: -540 });
+              mg.bullets.push({ x: mg.player.x - 10, y: mg.player.y - 12, vx: -85, vy: -520 });
+              mg.bullets.push({ x: mg.player.x + 10, y: mg.player.y - 12, vx: 85, vy: -520 });
+            } else {
+              mg.bullets.push({ x: mg.player.x, y: mg.player.y - 16, vx: 0, vy: -540 });
+            }
+          }
+
+          // Bullets
+          for (let i = mg.bullets.length - 1; i >= 0; i--) {
+            const b = mg.bullets[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            if (b.y < -20 || b.x < -20 || b.x > mg.w + 20) {
+              mg.bullets.splice(i, 1);
+            }
+          }
+
+          // Spawn Enemies
+          mg.spawnTimer -= dt;
+          if (mg.spawnTimer <= 0) {
+            spawnEnemy();
+            mg.spawnTimer = Math.max(0.28, 1.05 - mg.wave * 0.08);
+          }
+
+          // Enemies
+          for (let i = mg.enemies.length - 1; i >= 0; i--) {
+            const en = mg.enemies[i];
+            en.x += en.vx * dt;
+            en.y += en.vy * dt;
+            if (en.x < 24 || en.x > mg.w - 24) en.vx *= -1;
+
+            // Bullet hit
+            let killed = false;
+            for (let j = mg.bullets.length - 1; j >= 0; j--) {
+              const b = mg.bullets[j];
+              if (Math.abs(b.x - en.x) < en.size * 0.65 && Math.abs(b.y - en.y) < en.size * 0.55) {
+                mg.bullets.splice(j, 1);
+                en.hp--;
+                spawnParticles(b.x, b.y, '#93c5fd', 3);
+                if (en.hp <= 0) {
+                  killed = true;
+                  mg.score += en.pts;
+                  mg.waveKills++;
+                  playTone(320, 0.09, 'triangle', 0.07);
+                  spawnParticles(en.x, en.y, en.color, 10);
+                  if (Math.random() < 0.14) {
+                    const types = ['rapid', 'way3', 'hp'];
+                    mg.items.push({ x: en.x, y: en.y, type: types[Math.floor(Math.random() * types.length)] });
+                  }
+                  if (mg.waveKills >= mg.waveTarget) {
+                    mg.wave++;
+                    mg.waveKills = 0;
+                    mg.waveTarget = 10 + mg.wave * 5;
+                    playTone(880, 0.2, 'sine', 0.09);
+                  }
+                  updateHUD();
+                  break;
+                }
+              }
+            }
+            if (killed) {
+              mg.enemies.splice(i, 1);
+              continue;
+            }
+
+            // Player collision or bottom reach
+            const hitPlayer = Math.abs(en.x - mg.player.x) < en.size * 0.6 && Math.abs(en.y - mg.player.y) < 22;
+            if (hitPlayer || en.y > mg.h + 20) {
+              mg.enemies.splice(i, 1);
+              if (mg.invulnTimer <= 0) {
+                mg.hp--;
+                mg.invulnTimer = 1.1;
+                mg.powerLevel = 1;
+                playTone(140, 0.2, 'sawtooth', 0.12);
+                spawnParticles(mg.player.x, mg.player.y, '#ef4444', 12);
+                updateHUD();
+                if (mg.hp <= 0) {
+                  endGame();
+                  return;
+                }
+              }
+            }
+          }
+
+          // Items
+          for (let i = mg.items.length - 1; i >= 0; i--) {
+            const it = mg.items[i];
+            it.y += 95 * dt;
+            if (Math.abs(it.x - mg.player.x) < 26 && Math.abs(it.y - mg.player.y) < 24) {
+              if (it.type === 'rapid') mg.rapidTimer = 7;
+              else if (it.type === 'way3') mg.powerLevel = 2;
+              else if (it.type === 'hp') mg.hp = Math.min(mg.maxHp, mg.hp + 1);
+              playTone(660, 0.14, 'sine', 0.09);
+              updateHUD();
+              mg.items.splice(i, 1);
+              continue;
+            }
+            if (it.y > mg.h + 20) mg.items.splice(i, 1);
+          }
+
+          // Particles
+          for (let i = mg.particles.length - 1; i >= 0; i--) {
+            const p = mg.particles[i];
+            p.life -= dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.life <= 0) mg.particles.splice(i, 1);
+          }
+        }
+
+        function draw() {
+          ctx.clearRect(0, 0, mg.w, mg.h);
+
+          // Stars
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          mg.stars.forEach(st => {
+            ctx.fillRect(st.x, st.y, st.s, st.s);
+          });
+
+          // Items
+          ctx.font = 'bold 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          mg.items.forEach(it => {
+            ctx.fillText(it.type === 'rapid' ? '⚡' : it.type === 'way3' ? '🌟' : '❤', it.x, it.y);
+          });
+
+          // Bullets
+          ctx.fillStyle = '#fde047';
+          mg.bullets.forEach(b => {
+            ctx.fillRect(b.x - 2, b.y - 7, 4, 14);
+          });
+
+          // Enemies (2ch AA Zombies)
+          mg.enemies.forEach(en => {
+            ctx.fillStyle = en.color;
+            ctx.font = `bold ${en.size > 30 ? 15 : 13}px "MS PGothic", monospace`;
+            ctx.fillText(en.label, en.x, en.y);
+            if (en.maxHp > 1) {
+              const bw = 32;
+              ctx.fillStyle = '#334155';
+              ctx.fillRect(en.x - bw / 2, en.y - 16, bw, 3);
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(en.x - bw / 2, en.y - 16, bw * (en.hp / en.maxHp), 3);
+            }
+          });
+
+          // Particles
+          mg.particles.forEach(p => {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.life * 2);
+            ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+          });
+          ctx.globalAlpha = 1;
+
+          // Player Ship
+          if (mg.running && (mg.invulnTimer <= 0 || Math.floor(mg.invulnTimer * 14) % 2 === 0)) {
+            const px = mg.player.x;
+            const py = mg.player.y;
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(px, py - 15);
+            ctx.lineTo(px - 15, py + 12);
+            ctx.lineTo(px, py + 6);
+            ctx.lineTo(px + 15, py + 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(px - 2, py + 7, 4, 7);
+          }
+        }
+
+        let lastT = performance.now();
+        function loop(now) {
+          if (!overlay.classList.contains('open')) {
+            mg.rafId = null;
+            return;
+          }
+          const dt = Math.min((now - lastT) / 1000, 0.05);
+          lastT = now;
+          step(dt);
+          draw();
+          mg.rafId = requestAnimationFrame(loop);
+        }
+
+        function openMiniGame() {
+          overlay.classList.add('open');
+          resizeCanvas();
+          lastT = performance.now();
+          if (!mg.rafId) mg.rafId = requestAnimationFrame(loop);
+        }
+
+        function closeMiniGame() {
+          mg.running = false;
+          overlay.classList.remove('open');
+          if (mg.rafId) {
+            cancelAnimationFrame(mg.rafId);
+            mg.rafId = null;
+          }
+        }
+
+        document.getElementById('btnMiniGame').addEventListener('click', openMiniGame);
+        document.getElementById('btnMgClose').addEventListener('click', closeMiniGame);
+        btnStart.addEventListener('click', startGame);
+
+        btnAutoFire.addEventListener('click', () => {
+          mg.autoFire = !mg.autoFire;
+          btnAutoFire.textContent = mg.autoFire ? 'オート射撃: ON' : 'オート射撃: OFF';
+        });
+
+        btnMute.addEventListener('click', () => {
+          muted = !muted;
+          btnMute.textContent = muted ? '🔇 音OFF' : '🔊 音ON';
+        });
+
+        btnPostScore.addEventListener('click', () => {
+          closeMiniGame();
+          const ta = document.getElementById('replyBody');
+          if (ta) {
+            const msg = `【ミニゲーム結果】AAゾンビ撃退シューティングで スコア ${mg.score}点（Wave ${mg.wave}）を達成したぞ！`;
+            ta.value += (ta.value.trim() ? '\n' : '') + msg;
+            document.getElementById('replyBox')?.scrollIntoView({ behavior: 'smooth' });
+            ta.focus();
+            showToast('スコアを書き込み欄に入力しました');
+          }
+        });
+
+        // Touch drag on canvas (Android / iOS)
+        canvas.addEventListener('touchstart', e => {
+          if (!mg.running) return;
+          unlockAudio();
+          if (mg.touchDragId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            mg.touchDragId = t.identifier;
+            mg.touchLastX = t.clientX;
+            mg.touchLastY = t.clientY;
+          }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', e => {
+          if (!mg.running) return;
+          for (const t of e.changedTouches) {
+            if (t.identifier === mg.touchDragId) {
+              mg.player.x += t.clientX - mg.touchLastX;
+              mg.player.y += t.clientY - mg.touchLastY;
+              mg.touchLastX = t.clientX;
+              mg.touchLastY = t.clientY;
+            }
+          }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', e => {
+          for (const t of e.changedTouches) {
+            if (t.identifier === mg.touchDragId) mg.touchDragId = null;
+          }
+        }, { passive: true });
+
+        // Bottom touch buttons
+        function bindMgHold(id, key) {
+          const el = document.getElementById(id);
+          const down = e => { e.preventDefault(); unlockAudio(); mg.keys[key] = true; el.classList.add('pressed'); };
+          const up = e => { e.preventDefault(); mg.keys[key] = false; el.classList.remove('pressed'); };
+          el.addEventListener('touchstart', down);
+          el.addEventListener('touchend', up);
+          el.addEventListener('touchcancel', up);
+          el.addEventListener('mousedown', down);
+          el.addEventListener('mouseup', up);
+          el.addEventListener('mouseleave', up);
+        }
+        bindMgHold('mgBtnLeft', 'left');
+        bindMgHold('mgBtnRight', 'right');
+        bindMgHold('mgBtnFire', 'fire');
+
+        document.getElementById('mgBtnBomb').addEventListener('click', () => {
+          unlockAudio();
+          triggerBomb();
+        });
+
+        // Keyboard controls when game overlay is open
+        window.addEventListener('keydown', e => {
+          if (!overlay.classList.contains('open')) return;
+          const k = e.key.toLowerCase();
+          if (k === 'arrowleft' || k === 'a') mg.keys.left = true;
+          if (k === 'arrowright' || k === 'd') mg.keys.right = true;
+          if (k === 'arrowup' || k === 'w') mg.keys.up = true;
+          if (k === 'arrowdown' || k === 's') mg.keys.down = true;
+          if (e.key === ' ') { e.preventDefault(); mg.keys.fire = true; }
+          if (k === 'b' || e.key === 'Shift') triggerBomb();
+          if (e.key === 'Escape') closeMiniGame();
+        });
+        window.addEventListener('keyup', e => {
+          const k = e.key.toLowerCase();
+          if (k === 'arrowleft' || k === 'a') mg.keys.left = false;
+          if (k === 'arrowright' || k === 'd') mg.keys.right = false;
+          if (k === 'arrowup' || k === 'w') mg.keys.up = false;
+          if (k === 'arrowdown' || k === 's') mg.keys.down = false;
+          if (e.key === ' ') mg.keys.fire = false;
+        });
+
+        window.addEventListener('resize', () => {
+          if (overlay.classList.contains('open')) resizeCanvas();
+        });
+        window.addEventListener('orientationchange', () => {
+          if (overlay.classList.contains('open')) setTimeout(resizeCanvas, 120);
+        });
+      })();
     })();
   </script>
 </body>

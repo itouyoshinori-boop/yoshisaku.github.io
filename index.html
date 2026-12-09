@@ -967,6 +967,46 @@
       height: 38px;
     }
 
+    .post-file-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--bg-page);
+      max-width: min(420px, 100%);
+      width: 100%;
+    }
+
+    .post-file-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .post-file-name {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .post-file-size {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .post-file-dl {
+      text-decoration: none;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
     .lightbox-backdrop {
       position: fixed;
       inset: 0;
@@ -1077,6 +1117,8 @@
           <input type="file" id="newThreadMediaInput" accept="image/*,video/*" multiple style="display:none;">
           <label class="media-file-label" for="newThreadAudioInput">🎵 MP3</label>
           <input type="file" id="newThreadAudioInput" accept="audio/*,.mp3" multiple style="display:none;">
+          <label class="media-file-label" for="newThreadApkInput">📦 APK</label>
+          <input type="file" id="newThreadApkInput" accept=".apk,application/vnd.android.package-archive" style="display:none;">
         </div>
         <div class="media-preview-list" id="newThreadMediaPreview"></div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -1596,16 +1638,25 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
                 showToast('4MB超の動画は現在のセッションのみ表示されます');
               }
             } else if (file.type.startsWith('audio/') || file.name.toLowerCase().endsWith('.mp3')) {
-              if (file.size <= 4 * 1024 * 1024) {
+              if (file.size <= 8 * 1024 * 1024) {
                 const src = await readFileAsDataUrl(file);
                 targetArray.push({ type: 'audio', src, name: file.name });
               } else {
                 const objUrl = URL.createObjectURL(file);
                 targetArray.push({ type: 'audio', src: objUrl, name: file.name, sessionOnly: true });
-                showToast('4MB超の音声は現在のセッションのみ再生できます');
+                showToast('8MB超の音声は現在のセッションのみ再生できます');
+              }
+            } else if (file.name.toLowerCase().endsWith('.apk') || file.type === 'application/vnd.android.package-archive') {
+              if (file.size <= 15 * 1024 * 1024) {
+                const src = await readFileAsDataUrl(file);
+                targetArray.push({ type: 'apk', src, name: file.name, size: file.size });
+              } else {
+                const objUrl = URL.createObjectURL(file);
+                targetArray.push({ type: 'apk', src: objUrl, name: file.name, size: file.size, sessionOnly: true });
+                showToast('15MB超のAPKは現在のセッションのみダウンロードできます');
               }
             } else {
-              showToast('画像・動画・MP3ファイルを選択してください');
+              showToast('画像・動画・MP3・APKファイルを選択してください');
             }
           } catch (err) {
             showToast(err.message);
@@ -1637,6 +1688,11 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
             audBox.className = 'media-preview-audio';
             audBox.textContent = '🎵 ' + (item.name || '音声');
             wrap.appendChild(audBox);
+          } else if (item.type === 'apk') {
+            const apkBox = document.createElement('div');
+            apkBox.className = 'media-preview-audio';
+            apkBox.textContent = '📦 ' + (item.name || 'app.apk');
+            wrap.appendChild(apkBox);
           }
           const rm = document.createElement('button');
           rm.type = 'button';
@@ -1719,12 +1775,25 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
             updatedAt: Number(t.updated_at),
             posts: postsByThread[t.id] || []
           }));
+          const prevThread = getCurrentThread();
+          const prevSig = prevThread ? prevThread.posts.map(p => `${p.num}:${p.body.length}:${(p.media || []).length}`).join('|') : '';
+
           if (state.threads.length > 0 && !state.threads.some(t => t.id === state.currentThreadId)) {
             const match = state.threads.find(t => t.boardId === state.currentBoardId) || state.threads[0];
             state.currentThreadId = match.id;
           }
           renderThreadList();
-          renderThreadViewPreservingInput();
+
+          const nextThread = getCurrentThread();
+          const nextSig = nextThread ? nextThread.posts.map(p => `${p.num}:${p.body.length}:${(p.media || []).length}`).join('|') : '';
+          const isPlayingMedia = Array.from(document.querySelectorAll('#threadView video, #threadView audio'))
+            .some(el => !el.paused && !el.ended);
+
+          if (!silent || (prevSig !== nextSig && !isPlayingMedia)) {
+            renderThreadViewPreservingInput();
+          } else if (prevSig !== nextSig && isPlayingMedia && nextThread) {
+            appendNewPostsOnly(nextThread);
+          }
           if (!silent) showToast('最新のスレッド・レスを取得しました');
         } catch (err) {
           if (!silent) showToast('同期エラー: ' + err.message);
@@ -2031,7 +2100,7 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
               vid.src = m.src;
               vid.controls = true;
               vid.playsInline = true;
-              vid.preload = 'metadata';
+              vid.preload = 'auto';
               mediaList.appendChild(vid);
             } else if (m.type === 'audio') {
               const card = document.createElement('div');
@@ -2043,9 +2112,30 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
               aud.className = 'post-media-audio';
               aud.src = m.src;
               aud.controls = true;
-              aud.preload = 'metadata';
+              aud.preload = 'auto';
               card.appendChild(label);
               card.appendChild(aud);
+              mediaList.appendChild(card);
+            } else if (m.type === 'apk') {
+              const card = document.createElement('div');
+              card.className = 'post-file-card';
+              const info = document.createElement('div');
+              info.className = 'post-file-info';
+              const nameEl = document.createElement('div');
+              nameEl.className = 'post-file-name';
+              nameEl.textContent = '📦 ' + (m.name || 'app.apk');
+              const sizeEl = document.createElement('div');
+              sizeEl.className = 'post-file-size';
+              sizeEl.textContent = m.size ? `Android APK (${(m.size / (1024 * 1024)).toFixed(2)} MB)` : 'Android APK';
+              info.appendChild(nameEl);
+              info.appendChild(sizeEl);
+              const dl = document.createElement('a');
+              dl.className = 'btn btn-primary post-file-dl';
+              dl.href = m.src;
+              dl.download = m.name || 'app.apk';
+              dl.textContent = '⬇ ダウンロード';
+              card.appendChild(info);
+              card.appendChild(dl);
               mediaList.appendChild(card);
             }
           });
@@ -2089,6 +2179,21 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
         } else {
           showToast(`>>${num} は現在の表示範囲にありません`);
         }
+      }
+
+      function appendNewPostsOnly(thread) {
+        const postsDiv = document.getElementById('postsContainer');
+        if (!postsDiv) return;
+        const idCounts = {};
+        thread.posts.forEach(p => {
+          idCounts[p.userId] = (idCounts[p.userId] || 0) + 1;
+        });
+        const backrefs = computeBackrefs(thread.posts);
+        thread.posts.forEach(p => {
+          if (!document.getElementById(`post-${p.num}`)) {
+            postsDiv.appendChild(renderPostElement(p, idCounts, backrefs));
+          }
+        });
       }
 
       function renderThreadViewPreservingInput() {
@@ -2293,6 +2398,8 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
                 <input type="file" id="replyMediaInput" accept="image/*,video/*" multiple style="display:none;">
                 <label class="media-file-label" for="replyAudioInput">🎵 MP3</label>
                 <input type="file" id="replyAudioInput" accept="audio/*,.mp3" multiple style="display:none;">
+                <label class="media-file-label" for="replyApkInput">📦 APK</label>
+                <input type="file" id="replyApkInput" accept=".apk,application/vnd.android.package-archive" style="display:none;">
               </div>
               <div class="media-preview-list" id="replyMediaPreview"></div>
               <div class="reply-actions">
@@ -2306,7 +2413,7 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
 
         if (!isFull) {
           renderMediaPreview(uiState.replyMedia, 'replyMediaPreview');
-          ['replyCameraInput', 'replyMediaInput', 'replyAudioInput'].forEach(inputId => {
+          ['replyCameraInput', 'replyMediaInput', 'replyAudioInput', 'replyApkInput'].forEach(inputId => {
             document.getElementById(inputId).addEventListener('change', async (e) => {
               await handleMediaFiles(e.target.files, uiState.replyMedia, 'replyMediaPreview');
               e.target.value = '';
@@ -2338,7 +2445,7 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
             const parsedName = parseNameWithTrip(rawName, board.defaultName);
             const nowTs = Date.now();
             const nextNum = thread.posts.length + 1;
-            const attachedMedia = uiState.replyMedia.map(m => ({ type: m.type, src: m.src, name: m.name }));
+            const attachedMedia = uiState.replyMedia.map(m => ({ type: m.type, src: m.src, name: m.name, size: m.size || 0 }));
             const newPost = {
               num: nextNum,
               name: parsedName.name,
@@ -2533,7 +2640,7 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
       document.getElementById('btnCloseModal').addEventListener('click', closeNewThreadModal);
       document.getElementById('btnCancelModal').addEventListener('click', closeNewThreadModal);
 
-      ['newThreadCameraInput', 'newThreadMediaInput', 'newThreadAudioInput'].forEach(inputId => {
+      ['newThreadCameraInput', 'newThreadMediaInput', 'newThreadAudioInput', 'newThreadApkInput'].forEach(inputId => {
         document.getElementById(inputId).addEventListener('change', async (e) => {
           await handleMediaFiles(e.target.files, uiState.newThreadMedia, 'newThreadMediaPreview');
           e.target.value = '';
@@ -2563,7 +2670,7 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
         const parsedName = parseNameWithTrip(rawName, board.defaultName);
         const nowTs = Date.now();
         const threadId = 't_' + nowTs + '_' + Math.floor(Math.random() * 1000);
-        const ntMedia = uiState.newThreadMedia.map(m => ({ type: m.type, src: m.src, name: m.name }));
+        const ntMedia = uiState.newThreadMedia.map(m => ({ type: m.type, src: m.src, name: m.name, size: m.size || 0 }));
         const firstPost = {
           num: 1,
           name: parsedName.name,

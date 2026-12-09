@@ -1028,6 +1028,116 @@
       object-fit: contain;
       border-radius: 4px;
     }
+
+    /* HTML Post Support */
+    .html-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      padding: 5px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 2px;
+    }
+
+    .html-mode-tabs {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .html-mode-tab {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 3px 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-page);
+      color: var(--text-main);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .html-mode-tab.active {
+      background: var(--text-board-title);
+      color: #fff;
+      border-color: var(--text-board-title);
+      font-weight: bold;
+    }
+
+    .html-snippet-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+
+    .html-snippet-bar.open {
+      display: flex;
+    }
+
+    .post-html-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 1px 5px;
+      margin-left: 5px;
+      border-radius: 2px;
+      background: #e3f2fd;
+      color: #1565c0;
+      border: 1px solid #90caf9;
+      vertical-align: middle;
+    }
+
+    body.dark-mode .post-html-badge {
+      background: #1a2d42;
+      color: #90caf9;
+      border-color: #2b4c6f;
+    }
+
+    .post-html-frame {
+      margin-left: 20px;
+      margin-top: 6px;
+      width: calc(100% - 20px);
+      min-height: 72px;
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      background: #ffffff;
+      display: block;
+    }
+
+    .post-html-preview-frame {
+      width: 100%;
+      min-height: 90px;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      background: #ffffff;
+      margin-top: 6px;
+      display: block;
+    }
+
+    .post-html-source {
+      margin-left: 20px;
+      margin-top: 6px;
+      padding: 8px 10px;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 860px) {
+      .post-html-frame, .post-html-source {
+        margin-left: 8px;
+        width: calc(100% - 8px);
+      }
+    }
   </style>
 </head>
 <body>
@@ -1107,8 +1217,25 @@
           </div>
         </div>
         <div style="margin-bottom: 8px;">
-          <label for="newThreadBody" style="display:block; font-weight:bold; font-size:12px; margin-bottom:4px;">本文</label>
+          <div class="html-mode-bar">
+            <label for="newThreadBody" style="font-weight:bold; font-size:12px;">本文</label>
+            <div class="html-mode-tabs">
+              <button type="button" class="html-mode-tab active" id="ntModeText">テキスト</button>
+              <button type="button" class="html-mode-tab" id="ntModeHtml">&lt;/&gt; HTML投稿</button>
+            </div>
+          </div>
+          <div class="html-snippet-bar" id="ntHtmlBar">
+            <span class="hint-text">HTML挿入:</span>
+            <button type="button" class="aa-btn" data-nt-snip="heading">見出し</button>
+            <button type="button" class="aa-btn" data-nt-snip="card">装飾枠</button>
+            <button type="button" class="aa-btn" data-nt-snip="table">表(Table)</button>
+            <button type="button" class="aa-btn" data-nt-snip="style">&lt;style&gt;付</button>
+            <label class="aa-btn" for="ntHtmlFileInput" style="cursor:pointer;">📄 .html読込</label>
+            <input type="file" id="ntHtmlFileInput" accept=".html,.htm,text/html" style="display:none;">
+            <button type="button" class="aa-btn" id="ntPreviewToggle">👁 プレビュー</button>
+          </div>
           <textarea id="newThreadBody" class="textarea-box reply-textarea" placeholder="1レス目の本文を入力...（画像・動画のみでも可）"></textarea>
+          <iframe id="ntPreviewFrame" sandbox="" class="post-html-preview-frame" style="display:none;"></iframe>
         </div>
         <div class="media-upload-row">
           <label class="media-file-label" for="newThreadCameraInput">📸 カメラで撮影</label>
@@ -1562,6 +1689,14 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
       }
 
       let state = loadState();
+      const HTML_MARKER = '<!--2CH_HTML-->';
+      const HTML_SNIPPETS = {
+        heading: '<h3>見出しタイトル</h3>\n<p>本文テキストです。<strong>太字</strong>や<span style="color:#c62828;">赤文字</span>が使えます。</p>',
+        card: '<div style="padding:12px;border:1px solid #90caf9;background:#f0f7ff;border-radius:4px;">\n  <h4 style="margin:0 0 4px;color:#1565c0;">お知らせカード</h4>\n  <p style="margin:0;font-size:13px;">HTMLとCSSで自由にレイアウトできます。</p>\n</div>',
+        table: '<table style="width:100%;border-collapse:collapse;font-size:13px;">\n  <tr style="background:#e8f5e9;"><th style="border:1px solid #aaa;padding:5px;">項目</th><th style="border:1px solid #aaa;padding:5px;">内容</th></tr>\n  <tr><td style="border:1px solid #aaa;padding:5px;">テスト</td><td style="border:1px solid #aaa;padding:5px;">OK</td></tr>\n</table>',
+        style: '<style>\n  .box2ch { padding:10px; border-left:4px solid #800000; background:#fffaf0; }\n</style>\n<div class="box2ch">独自スタイル付きHTML投稿です</div>'
+      };
+
       let uiState = {
         searchQuery: '',
         sortBy: 'updated',
@@ -1570,8 +1705,52 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
         highlightPostNum: null,
         threadSearchQuery: '',
         replyMedia: [],
-        newThreadMedia: []
+        newThreadMedia: [],
+        replyMode: 'text',
+        replyPreview: false,
+        ntMode: 'text',
+        ntPreview: false,
+        showHtmlSource: {}
       };
+
+      function sanitizePostedHtml(rawHtml) {
+        return String(rawHtml || '')
+          .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+          .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+          .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+          .replace(/javascript\s*:/gi, 'blocked:');
+      }
+
+      function buildHtmlSrcdoc(rawHtml) {
+        const clean = sanitizePostedHtml(rawHtml);
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+          body { margin: 0; padding: 10px 12px; font-family: "MS PGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; font-size: 14px; line-height: 1.5; color: #222; background: #fff; word-break: break-word; }
+          img { max-width: 100%; height: auto; }
+        </style></head><body>${clean}</body></html>`;
+      }
+
+      function adjustHtmlFrameHeight(iframe) {
+        try {
+          const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+          if (doc && doc.body) {
+            const h = Math.max(54, Math.min(480, doc.body.scrollHeight + 4));
+            iframe.style.height = h + 'px';
+          }
+        } catch (e) {
+          iframe.style.height = '160px';
+        }
+      }
+
+      function parsePostBodyFormat(post) {
+        const raw = String(post.body || '');
+        if (post.isHtml || raw.startsWith(HTML_MARKER)) {
+          return {
+            isHtml: true,
+            content: raw.startsWith(HTML_MARKER) ? raw.slice(HTML_MARKER.length) : raw
+          };
+        }
+        return { isHtml: false, content: raw };
+      }
 
       function readFileAsDataUrl(file) {
         return new Promise((resolve, reject) => {
@@ -1758,6 +1937,8 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
           const postsByThread = {};
           (postsRows || []).forEach(p => {
             if (!postsByThread[p.thread_id]) postsByThread[p.thread_id] = [];
+            const rawBody = p.body || '';
+            const isHtmlFlag = rawBody.startsWith(HTML_MARKER);
             postsByThread[p.thread_id].push({
               num: p.num,
               name: p.name,
@@ -1765,7 +1946,8 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
               mail: p.mail || '',
               dateStr: p.date_str,
               userId: p.user_id,
-              body: p.body,
+              isHtml: isHtmlFlag,
+              body: isHtmlFlag ? rawBody.slice(HTML_MARKER.length) : rawBody,
               media: (() => { try { return JSON.parse(p.media_json || '[]'); } catch (e) { return []; } })()
             });
           });
@@ -2049,6 +2231,27 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
         });
         meta.appendChild(idBtn);
 
+        const parsedBody = parsePostBodyFormat(post);
+        if (parsedBody.isHtml) {
+          const htmlBadge = document.createElement('span');
+          htmlBadge.className = 'post-html-badge';
+          htmlBadge.textContent = 'HTML';
+          meta.appendChild(htmlBadge);
+
+          const srcKey = `${state.currentThreadId || ''}_${post.num}`;
+          const srcBtn = document.createElement('button');
+          srcBtn.type = 'button';
+          srcBtn.className = 'post-del-btn';
+          srcBtn.style.color = 'var(--text-link)';
+          srcBtn.style.borderColor = 'var(--border-color)';
+          srcBtn.textContent = uiState.showHtmlSource[srcKey] ? 'プレビュー' : 'ソース';
+          srcBtn.addEventListener('click', () => {
+            uiState.showHtmlSource[srcKey] = !uiState.showHtmlSource[srcKey];
+            renderThreadViewPreservingInput();
+          });
+          meta.appendChild(srcBtn);
+        }
+
         if (post.userId === state.myUserId) {
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
@@ -2072,13 +2275,29 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
           meta.appendChild(delBtn);
         }
 
-        const bodyDiv = document.createElement('div');
-        bodyDiv.className = 'post-body' + (isLikelyAA(post.body) ? ' post-aa' : '');
-        bodyDiv.innerHTML = formatPostBodyHtml(post.body);
-
         div.appendChild(meta);
-        if (post.body) {
-          div.appendChild(bodyDiv);
+        if (parsedBody.content) {
+          if (parsedBody.isHtml) {
+            const srcKey = `${state.currentThreadId || ''}_${post.num}`;
+            if (uiState.showHtmlSource[srcKey]) {
+              const pre = document.createElement('pre');
+              pre.className = 'post-html-source';
+              pre.textContent = parsedBody.content;
+              div.appendChild(pre);
+            } else {
+              const iframe = document.createElement('iframe');
+              iframe.className = 'post-html-frame';
+              iframe.setAttribute('sandbox', '');
+              iframe.srcdoc = buildHtmlSrcdoc(parsedBody.content);
+              iframe.addEventListener('load', () => adjustHtmlFrameHeight(iframe));
+              div.appendChild(iframe);
+            }
+          } else {
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'post-body' + (isLikelyAA(parsedBody.content) ? ' post-aa' : '');
+            bodyDiv.innerHTML = formatPostBodyHtml(parsedBody.content);
+            div.appendChild(bodyDiv);
+          }
         }
 
         if (Array.isArray(post.media) && post.media.length > 0) {
@@ -2384,7 +2603,14 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
                   <input type="text" id="replyMail" class="input-text" placeholder="sage で上げずに投稿">
                 </div>
               </div>
-              <div class="aa-bar">
+              <div class="html-mode-bar">
+                <span class="hint-text" style="font-weight:bold;">投稿形式:</span>
+                <div class="html-mode-tabs">
+                  <button type="button" class="html-mode-tab ${uiState.replyMode === 'text' ? 'active' : ''}" id="replyModeText">テキスト</button>
+                  <button type="button" class="html-mode-tab ${uiState.replyMode === 'html' ? 'active' : ''}" id="replyModeHtml">&lt;/&gt; HTML投稿</button>
+                </div>
+              </div>
+              <div class="aa-bar" id="replyAaBar" style="display:${uiState.replyMode === 'text' ? 'flex' : 'none'};">
                 <span class="hint-text">定型・顔文字:</span>
                 <button type="button" class="aa-btn" data-insert="(´・ω・｀)">(´・ω・｀)</button>
                 <button type="button" class="aa-btn" data-insert="(｀・ω・´)">(｀・ω・´)</button>
@@ -2392,7 +2618,18 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
                 <button type="button" class="aa-btn" data-insert="orz">orz</button>
                 <button type="button" class="aa-btn" data-insert="草">草</button>
               </div>
-              <textarea id="replyBody" class="textarea-box reply-textarea" placeholder="書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）"></textarea>
+              <div class="html-snippet-bar ${uiState.replyMode === 'html' ? 'open' : ''}" id="replyHtmlBar">
+                <span class="hint-text">HTML挿入:</span>
+                <button type="button" class="aa-btn" data-reply-snip="heading">見出し</button>
+                <button type="button" class="aa-btn" data-reply-snip="card">装飾枠</button>
+                <button type="button" class="aa-btn" data-reply-snip="table">表(Table)</button>
+                <button type="button" class="aa-btn" data-reply-snip="style">&lt;style&gt;付</button>
+                <label class="aa-btn" for="replyHtmlFileInput" style="cursor:pointer;">📄 .html読込</label>
+                <input type="file" id="replyHtmlFileInput" accept=".html,.htm,text/html" style="display:none;">
+                <button type="button" class="aa-btn" id="replyPreviewToggle">${uiState.replyPreview ? '🙈 閉じる' : '👁 プレビュー'}</button>
+              </div>
+              <textarea id="replyBody" class="textarea-box reply-textarea" placeholder="${uiState.replyMode === 'html' ? 'HTMLコードを入力または.htmlファイルを読み込み...' : '書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）'}"></textarea>
+              <iframe id="replyPreviewFrame" sandbox="" class="post-html-preview-frame" style="display:${uiState.replyMode === 'html' && uiState.replyPreview ? 'block' : 'none'};"></iframe>
               <div class="media-upload-row">
                 <label class="media-file-label" for="replyCameraInput">📸 カメラで撮影</label>
                 <input type="file" id="replyCameraInput" accept="image/*" capture="environment" style="display:none;">
@@ -2422,13 +2659,79 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
             });
           });
 
-          replyBox.querySelectorAll('.aa-btn').forEach(btn => {
+          replyBox.querySelectorAll('.aa-btn[data-insert]').forEach(btn => {
             btn.addEventListener('click', () => {
               const ta = document.getElementById('replyBody');
               ta.value += btn.dataset.insert;
               ta.focus();
             });
           });
+
+          const replyBodyEl = document.getElementById('replyBody');
+          const replyPrevFrame = document.getElementById('replyPreviewFrame');
+          replyPrevFrame.addEventListener('load', () => adjustHtmlFrameHeight(replyPrevFrame));
+
+          function syncReplyModeUI() {
+            const isHtml = uiState.replyMode === 'html';
+            document.getElementById('replyModeText').classList.toggle('active', !isHtml);
+            document.getElementById('replyModeHtml').classList.toggle('active', isHtml);
+            document.getElementById('replyAaBar').style.display = isHtml ? 'none' : 'flex';
+            document.getElementById('replyHtmlBar').classList.toggle('open', isHtml);
+            replyBodyEl.placeholder = isHtml
+              ? 'HTMLコードを入力または.htmlファイルを読み込み...'
+              : '書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）';
+            if (isHtml && uiState.replyPreview) {
+              replyPrevFrame.style.display = 'block';
+              replyPrevFrame.srcdoc = buildHtmlSrcdoc(replyBodyEl.value || '<p style="color:#888;">プレビューするHTMLを入力してください</p>');
+            } else {
+              replyPrevFrame.style.display = 'none';
+            }
+          }
+
+          document.getElementById('replyModeText').addEventListener('click', () => {
+            uiState.replyMode = 'text';
+            syncReplyModeUI();
+          });
+          document.getElementById('replyModeHtml').addEventListener('click', () => {
+            uiState.replyMode = 'html';
+            syncReplyModeUI();
+          });
+          document.getElementById('replyPreviewToggle').addEventListener('click', () => {
+            uiState.replyPreview = !uiState.replyPreview;
+            document.getElementById('replyPreviewToggle').textContent = uiState.replyPreview ? '🙈 閉じる' : '👁 プレビュー';
+            syncReplyModeUI();
+          });
+          replyBodyEl.addEventListener('input', () => {
+            if (uiState.replyMode === 'html' && uiState.replyPreview) {
+              replyPrevFrame.srcdoc = buildHtmlSrcdoc(replyBodyEl.value);
+            }
+          });
+          replyBox.querySelectorAll('[data-reply-snip]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const snip = HTML_SNIPPETS[btn.dataset.replySnip];
+              if (!snip) return;
+              replyBodyEl.value += (replyBodyEl.value.trim() ? '\n' : '') + snip;
+              if (uiState.replyPreview) syncReplyModeUI();
+              replyBodyEl.focus();
+            });
+          });
+          document.getElementById('replyHtmlFileInput').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              const txt = await file.text();
+              replyBodyEl.value = txt;
+              uiState.replyMode = 'html';
+              syncReplyModeUI();
+              showToast('HTMLファイルを読み込みました');
+            } catch (err) {
+              showToast('HTMLの読み込みに失敗しました');
+            }
+            e.target.value = '';
+          });
+          if (uiState.replyMode === 'html' && uiState.replyPreview) {
+            syncReplyModeUI();
+          }
 
           document.getElementById('replyForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -2448,6 +2751,8 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
             const nowTs = Date.now();
             const nextNum = thread.posts.length + 1;
             const attachedMedia = uiState.replyMedia.map(m => ({ type: m.type, src: m.src, name: m.name, size: m.size || 0 }));
+            const isHtmlPost = uiState.replyMode === 'html' && !!body.trim();
+            const cleanBody = body.replace(/\r\n/g, '\n');
             const newPost = {
               num: nextNum,
               name: parsedName.name,
@@ -2455,7 +2760,8 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
               mail: mail,
               dateStr: format2chDate(nowTs),
               userId: state.myUserId,
-              body: body.replace(/\r\n/g, '\n'),
+              isHtml: isHtmlPost,
+              body: cleanBody,
               media: attachedMedia
             };
 
@@ -2475,7 +2781,7 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
                     mail: newPost.mail,
                     date_str: newPost.dateStr,
                     user_id: newPost.userId,
-                    body: newPost.body,
+                    body: isHtmlPost ? (HTML_MARKER + newPost.body) : newPost.body,
                     media_json: JSON.stringify(attachedMedia.filter(m => !m.sessionOnly))
                   })
                 });
@@ -2653,6 +2959,68 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
         document.getElementById('mediaLightbox').classList.remove('open');
       });
 
+      const ntBodyEl = document.getElementById('newThreadBody');
+      const ntPrevFrame = document.getElementById('ntPreviewFrame');
+      ntPrevFrame.addEventListener('load', () => adjustHtmlFrameHeight(ntPrevFrame));
+
+      function syncNtModeUI() {
+        const isHtml = uiState.ntMode === 'html';
+        document.getElementById('ntModeText').classList.toggle('active', !isHtml);
+        document.getElementById('ntModeHtml').classList.toggle('active', isHtml);
+        document.getElementById('ntHtmlBar').classList.toggle('open', isHtml);
+        ntBodyEl.placeholder = isHtml
+          ? 'HTMLコードを入力または.htmlファイルを読み込み...'
+          : '1レス目の本文を入力...（画像・動画のみでも可）';
+        if (isHtml && uiState.ntPreview) {
+          ntPrevFrame.style.display = 'block';
+          ntPrevFrame.srcdoc = buildHtmlSrcdoc(ntBodyEl.value || '<p style="color:#888;">プレビューするHTMLを入力してください</p>');
+        } else {
+          ntPrevFrame.style.display = 'none';
+        }
+      }
+
+      document.getElementById('ntModeText').addEventListener('click', () => {
+        uiState.ntMode = 'text';
+        syncNtModeUI();
+      });
+      document.getElementById('ntModeHtml').addEventListener('click', () => {
+        uiState.ntMode = 'html';
+        syncNtModeUI();
+      });
+      document.getElementById('ntPreviewToggle').addEventListener('click', () => {
+        uiState.ntPreview = !uiState.ntPreview;
+        document.getElementById('ntPreviewToggle').textContent = uiState.ntPreview ? '🙈 閉じる' : '👁 プレビュー';
+        syncNtModeUI();
+      });
+      ntBodyEl.addEventListener('input', () => {
+        if (uiState.ntMode === 'html' && uiState.ntPreview) {
+          ntPrevFrame.srcdoc = buildHtmlSrcdoc(ntBodyEl.value);
+        }
+      });
+      document.querySelectorAll('[data-nt-snip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const snip = HTML_SNIPPETS[btn.dataset.ntSnip];
+          if (!snip) return;
+          ntBodyEl.value += (ntBodyEl.value.trim() ? '\n' : '') + snip;
+          if (uiState.ntPreview) syncNtModeUI();
+          ntBodyEl.focus();
+        });
+      });
+      document.getElementById('ntHtmlFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const txt = await file.text();
+          ntBodyEl.value = txt;
+          uiState.ntMode = 'html';
+          syncNtModeUI();
+          showToast('HTMLファイルを読み込みました');
+        } catch (err) {
+          showToast('HTMLの読み込みに失敗しました');
+        }
+        e.target.value = '';
+      });
+
       document.getElementById('newThreadForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const title = document.getElementById('newThreadTitle').value.trim();
@@ -2673,6 +3041,7 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
         const nowTs = Date.now();
         const threadId = 't_' + nowTs + '_' + Math.floor(Math.random() * 1000);
         const ntMedia = uiState.newThreadMedia.map(m => ({ type: m.type, src: m.src, name: m.name, size: m.size || 0 }));
+        const isNtHtml = uiState.ntMode === 'html' && !!body.trim();
         const firstPost = {
           num: 1,
           name: parsedName.name,
@@ -2680,6 +3049,7 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
           mail: mail,
           dateStr: format2chDate(nowTs),
           userId: state.myUserId,
+          isHtml: isNtHtml,
           body: body.replace(/\r\n/g, '\n'),
           media: ntMedia
         };
@@ -2706,7 +3076,7 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
                 mail: firstPost.mail,
                 date_str: firstPost.dateStr,
                 user_id: firstPost.userId,
-                body: firstPost.body,
+                body: isNtHtml ? (HTML_MARKER + firstPost.body) : firstPost.body,
                 media_json: JSON.stringify(ntMedia.filter(m => !m.sessionOnly))
               })
             });
@@ -2739,6 +3109,9 @@ create policy "public_delete_posts" on posts for delete using (true);</div>
         uiState.filterByUserId = null;
         uiState.highlightPostNum = null;
         uiState.newThreadMedia = [];
+        uiState.ntMode = 'text';
+        uiState.ntPreview = false;
+        syncNtModeUI();
         renderMediaPreview([], 'newThreadMediaPreview');
         document.getElementById('newThreadForm').reset();
         closeNewThreadModal();

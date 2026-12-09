@@ -1170,8 +1170,10 @@ create policy "public_insert_threads" on threads for insert with check (true);
 create policy "public_update_threads" on threads for update using (true);
 create policy "public_read_posts" on posts for select using (true);
 create policy "public_insert_posts" on posts for insert with check (true);
-create policy if not exists "public_delete_threads" on threads for delete using (true);
-create policy if not exists "public_delete_posts" on posts for delete using (true);</div>
+drop policy if exists "public_delete_threads" on threads;
+create policy "public_delete_threads" on threads for delete using (true);
+drop policy if exists "public_delete_posts" on posts;
+create policy "public_delete_posts" on posts for delete using (true);</div>
         <button type="button" class="btn" id="btnCopySql">SQLをコピー</button>
       </details>
       <form id="shareConfigForm">
@@ -2854,13 +2856,20 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
       async function deletePostByNum(threadId, num) {
         if (isOnlineMode()) {
           try {
-            await sbFetch(`posts?thread_id=eq.${encodeURIComponent(threadId)}&num=eq.${num}`, {
-              method: 'DELETE'
+            const deleted = await sbFetch(`posts?thread_id=eq.${encodeURIComponent(threadId)}&num=eq.${num}`, {
+              method: 'DELETE',
+              headers: { 'Prefer': 'return=representation' }
             });
+            if (!Array.isArray(deleted) || deleted.length === 0) {
+              showToast('削除が拒否されました。SupabaseのSQL Editorで削除ポリシーを実行してください');
+              return;
+            }
             await syncFromSupabase(true);
+            renderThreadList();
+            renderThreadView();
             showToast(`レス >>${num} を削除しました`);
           } catch (err) {
-            showToast('削除失敗（Supabaseの削除ポリシーを確認してください）: ' + err.message);
+            showToast('削除失敗: ' + err.message);
           }
           return;
         }
@@ -2876,14 +2885,20 @@ create policy if not exists "public_delete_posts" on posts for delete using (tru
       async function deleteThreadById(threadId) {
         if (isOnlineMode()) {
           try {
-            await sbFetch(`threads?id=eq.${encodeURIComponent(threadId)}`, {
-              method: 'DELETE'
+            const deleted = await sbFetch(`threads?id=eq.${encodeURIComponent(threadId)}`, {
+              method: 'DELETE',
+              headers: { 'Prefer': 'return=representation' }
             });
+            if (!Array.isArray(deleted) || deleted.length === 0) {
+              showToast('削除が拒否されました。SupabaseのSQL Editorで削除ポリシーを実行してください');
+              return;
+            }
             state.favorites = state.favorites.filter(id => id !== threadId);
             await syncFromSupabase(true);
+            renderAll();
             showToast('スレッドを削除しました');
           } catch (err) {
-            showToast('スレ削除失敗（Supabaseの削除ポリシーを確認してください）: ' + err.message);
+            showToast('スレ削除失敗: ' + err.message);
           }
           return;
         }

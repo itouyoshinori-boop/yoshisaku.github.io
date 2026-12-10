@@ -1544,7 +1544,7 @@
           <label class="media-file-label" for="ntApkInput">📦 APK添付</label>
           <input type="file" id="ntApkInput" accept=".apk,application/vnd.android.package-archive,application/octet-stream" style="display:none;">
           <input type="file" id="ntFileInput" accept="image/*,video/*,audio/*" multiple style="display:none;">
-          <span class="hint-text" id="ntMediaHint">最大2ファイル（合計2MB目安）</span>
+          <span class="hint-text" id="ntMediaHint">最大2ファイル（1ファイル200MBまで）</span>
         </div>
         <div class="media-preview-list" id="ntMediaPreview"></div>
         <div class="reply-actions">
@@ -1849,9 +1849,77 @@
       return createInitialData();
     }
 
+    // ===== 添付ファイル用 IndexedDB =====
+    const MAX_FILE_SIZE = 200 * 1024 * 1024; // 1ファイルの上限（200MB）
+    const IDB_NAME = 'bbs-attachments';
+    const IDB_STORE = 'files';
+    let idbPromise = null;
+    function openIDB() {
+      if (!idbPromise) {
+        idbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      return idbPromise;
+    }
+    async function idbRun(mode, fn) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, mode);
+        const req = fn(tx.objectStore(IDB_STORE));
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+    const idbPut = (id, blob) => idbRun('readwrite', st => st.put(blob, id));
+    const idbGet = (id) => idbRun('readonly', st => st.get(id));
+    const idbDelete = (id) => idbRun('readwrite', st => st.delete(id));
+    const idbClear = () => idbRun('readwrite', st => st.clear());
+    function newBlobId() {
+      return 'f_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    // 起動時：IndexedDBからファイルを読み出して表示用URLを作る（旧base64データは移行）
+    async function hydrateMedia() {
+      let migrated = false;
+      for (const t of state.threads || []) {
+        for (const p of t.posts || []) {
+          for (const m of p.media || []) {
+            try {
+              if (m.blobId) {
+                const blob = await idbGet(m.blobId);
+                m.dataUrl = blob ? URL.createObjectURL(blob) : '';
+                if (!blob) m.missing = true;
+              } else if (m.dataUrl && m.dataUrl.startsWith('data:')) {
+                const blob = await (await fetch(m.dataUrl)).blob();
+                const id = newBlobId();
+                await idbPut(id, blob);
+                m.blobId = id;
+                m.size = m.size || blob.size;
+                m.dataUrl = URL.createObjectURL(blob);
+                migrated = true;
+              }
+            } catch (e) {
+              console.error('添付の読み込み失敗', e);
+            }
+          }
+        }
+      }
+      if (migrated) saveState();
+    }
+
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        // 実ファイルはIndexedDBにあるので、localStorageには表示用URLを保存しない
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state, function (k, v) {
+          if (k === 'dataUrl' && this && this.blobId) return undefined;
+          if (k === 'missing') return undefined;
+          return v;
+        }));
       } catch (e) {
         showToast('保存容量の上限に達しました（添付ファイルが大きすぎる可能性があります）');
       }
@@ -2011,6 +2079,9 @@
     function renderMediaAttachments(mediaArr) {
       if (!mediaArr || mediaArr.length === 0) return '';
       return `<div class="post-media-list">` + mediaArr.map(m => {
+        if (m.missing || !m.dataUrl) {
+          return `<div class="post-file-card"><div class="post-file-info"><span class="post-file-name">⚠ ${escapeHtml(m.name || '')}</span><span class="post-file-size">ファイルが見つかりません</span></div></div>`;
+        }
         if (m.type.startsWith('image/')) {
           return `<img src="${m.dataUrl}" alt="${escapeHtml(m.name)}" class="post-media-img">`;
         }
@@ -2157,7 +2228,7 @@
           <label class="media-file-label" for="rpApkInput">📦 APK添付</label>
           <input type="file" id="rpApkInput" accept=".apk,application/vnd.android.package-archive,application/octet-stream" style="display:none;">
             <input type="file" id="rpFileInput" accept="image/*,video/*,audio/*" multiple style="display:none;">
-            <span class="hint-text">最大2ファイル（合計2MB目安）</span>
+            <span class="hint-text">最大2ファイル（1ファイル200MBまで）</span>
           </div>
           <div class="media-preview-list" id="rpMediaPreview"></div>
           <div class="reply-actions">
@@ -2426,24 +2497,26 @@
           showToast(`${file.name} はAPKファイルではありません`);
           continue;
         }
-        if (file.size > 2.2 * 1024 * 1024) {
-          showToast(`${file.name} は2MBを超えているためスキップしました`);
+        if (file.size > MAX_FILE_SIZE) {
+          showToast(`${file.name} は200MBを超えているためスキップしました`);
           continue;
         }
-        const dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(file);
-        });
         // カメラ撮影時は名前が汎用的なことがあるので補完、APKはMIMEが空になりがちなので補正
         let name = file.name || 'file';
         let type = file.type || '';
-        let url = dataUrl;
+        let blob = file;
         if (apk) {
           type = APK_MIME;
-          url = dataUrl.replace(/^data:[^;,]*/, 'data:' + APK_MIME);
+          blob = new Blob([file], { type: APK_MIME });
         }
-        targetArr.push({ name, type, dataUrl: url, size: file.size });
+        const blobId = newBlobId();
+        try {
+          await idbPut(blobId, blob);
+        } catch (err) {
+          showToast(`${name} を保存できませんでした（端末の空き容量不足の可能性）`);
+          continue;
+        }
+        targetArr.push({ name, type, dataUrl: URL.createObjectURL(blob), size: file.size, blobId });
       }
       renderMediaPreviewList(targetArr, previewContainer);
     }
@@ -2464,7 +2537,8 @@
 
       container.querySelectorAll('.media-remove-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          arr.splice(parseInt(btn.dataset.rmIdx, 10), 1);
+          const [removed] = arr.splice(parseInt(btn.dataset.rmIdx, 10), 1);
+          if (removed?.blobId) idbDelete(removed.blobId).catch(() => {});
           renderMediaPreviewList(arr, container);
         });
       });
@@ -2609,6 +2683,9 @@
 
     document.getElementById('btnResetData').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
+      idbClear().catch(() => {});
+      replyMediaList = [];
+      ntMediaList = [];
       state = createInitialData();
       filterId = null;
       saveState();
@@ -3811,8 +3888,15 @@
     }
 
     // Boot BBS on Load
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       buildWallTextures();
+      try {
+        if (navigator.storage?.persist) await navigator.storage.persist();
+        await hydrateMedia();
+      } catch (e) {
+        console.error(e);
+        showToast('添付ファイルの読み込みに失敗しました');
+      }
       renderAll();
     });
   </script>

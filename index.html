@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>2ちゃんねる風掲示板 - 匿名スレッドフロート型BBS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>2ちゃんねる風掲示板 - 匿名スレッドフロート型BBS &amp; DOOM 3D</title>
   <style>
     :root {
       --bg-page: #efefef;
@@ -67,6 +67,13 @@
       -webkit-text-size-adjust: 100%;
     }
 
+    body.game-locked {
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+      height: 100%;
+    }
+
     /* Top Global Toolbar */
     .global-bar {
       background-color: var(--bg-toolbar);
@@ -104,14 +111,9 @@
       font-size: 11px;
       padding: 2px 7px;
       border-radius: 10px;
-      background: #444851;
-      color: #ddd;
-      font-weight: normal;
-    }
-
-    .sync-badge.online {
       background: #2e7d32;
       color: #fff;
+      font-weight: normal;
     }
 
     .toolbar-actions {
@@ -168,6 +170,16 @@
       border-color: #a00000;
     }
 
+    .btn-doom-launch {
+      background: linear-gradient(180deg, #b71c1c 0%, #7f0000 100%);
+      border-color: #ef5350;
+      font-weight: bold;
+    }
+
+    .btn-doom-launch:hover {
+      background: linear-gradient(180deg, #d32f2f 0%, #9a0007 100%);
+    }
+
     /* Board Tabs */
     .board-nav {
       background-color: var(--bg-card);
@@ -215,16 +227,9 @@
       align-items: start;
     }
 
-    .mobile-only-btn {
-      display: none;
-    }
-
     @media (max-width: 860px) {
       .app-container.two-pane {
         grid-template-columns: 1fr;
-      }
-      .mobile-only-btn {
-        display: inline-flex;
       }
       #btnLayoutToggle {
         display: none;
@@ -251,7 +256,7 @@
         align-items: center;
       }
       .thread-list {
-        max-height: 260px;
+        max-height: 250px;
       }
       .thread-view {
         padding: 10px;
@@ -791,24 +796,12 @@
       color: var(--text-board-title);
     }
 
-    .sql-box {
-      background: #1e1e1e;
-      color: #d4d4d4;
-      padding: 10px;
-      border-radius: 3px;
-      font-family: monospace;
-      font-size: 11px;
-      overflow-x: auto;
-      white-space: pre;
-      margin: 8px 0;
-    }
-
     /* Toast */
     .toast {
       position: fixed;
       bottom: 16px;
       right: 16px;
-      z-index: 80;
+      z-index: 120;
       background: #222;
       color: #fff;
       padding: 9px 14px;
@@ -1118,25 +1111,330 @@
       display: block;
     }
 
-    .post-html-source {
-      margin-left: 20px;
-      margin-top: 6px;
-      padding: 8px 10px;
-      background: #1e1e1e;
-      color: #d4d4d4;
-      border-radius: 3px;
-      font-family: monospace;
-      font-size: 12px;
-      white-space: pre-wrap;
-      word-break: break-all;
-      overflow-x: auto;
-    }
-
     @media (max-width: 860px) {
-      .post-html-frame, .post-html-source {
+      .post-html-frame {
         margin-left: 8px;
         width: calc(100% - 8px);
       }
+    }
+
+    /* =========================================================================
+       DOOM 3D RAYCASTER GAME OVERLAY (iOS / Android Fullscreen & Touch Ready)
+       ========================================================================= */
+    .game-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: #08080a;
+      color: #f1f5f9;
+      display: none;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      font-family: 'Courier New', Courier, monospace;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+    }
+
+    .game-overlay.open {
+      display: flex;
+    }
+
+    /* Expanded Fullscreen Mode (covers both native Fullscreen API & iOS viewport lock) */
+    .game-overlay.is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      z-index: 9999 !important;
+    }
+
+    .game-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+      background: linear-gradient(180deg, #242428 0%, #141417 100%);
+      border-bottom: 2px solid #4a4a52;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .game-title-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: bold;
+      color: #ff4d4d;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .game-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .game-top-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 6px 10px;
+      min-height: 34px;
+      border-radius: 5px;
+      border: 1px solid #666;
+      background: #2b2b30;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      touch-action: manipulation;
+    }
+
+    .game-top-btn:active {
+      transform: scale(0.96);
+    }
+
+    .game-top-btn.fs-active {
+      background: #1b5e20;
+      border-color: #66bb6a;
+    }
+
+    .game-top-btn.close-btn {
+      background: #7f1d1d;
+      border-color: #ef4444;
+    }
+
+    .game-stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: #000;
+      touch-action: none;
+    }
+
+    #doomCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Classic DOOM Bottom Status HUD Bar */
+    .doom-hud-bar {
+      height: 64px;
+      min-height: 64px;
+      width: 100%;
+      background: linear-gradient(180deg, #474747 0%, #2a2a2a 50%, #1a1a1a 100%);
+      border-top: 2px solid #6e6e6e;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 3px max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+      flex-shrink: 0;
+    }
+
+    .doom-hud-panel {
+      background: #141414;
+      border: 2px inset #555;
+      border-radius: 4px;
+      padding: 2px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 52px;
+    }
+
+    .doom-hud-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #e53935;
+      text-shadow: 1px 1px 0 #000;
+      line-height: 1.1;
+    }
+
+    .doom-hud-lbl {
+      font-size: 9px;
+      font-weight: bold;
+      color: #bbb;
+      margin-top: 1px;
+    }
+
+    .doom-face-box {
+      width: 52px;
+      height: 52px;
+      background: #121212;
+      border: 2px inset #666;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #doomFaceCanvas {
+      width: 46px;
+      height: 46px;
+      image-rendering: pixelated;
+    }
+
+    /* iOS / Android Multi-Touch Gamepad Bar */
+    .game-touch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: #121318;
+      border-top: 1px solid #333642;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .game-touch-bar.hidden-pad {
+      display: none;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 5px;
+    }
+
+    .pad-btn {
+      border-radius: 8px;
+      border: 1px solid #525866;
+      background: linear-gradient(180deg, #2d313d 0%, #1d2029 100%);
+      color: #f8fafc;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .pad-btn.active, .pad-btn:active {
+      background: #b71c1c;
+      border-color: #ff8a80;
+      transform: scale(0.95);
+    }
+
+    .action-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pad-use-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid #fbbf24;
+      background: linear-gradient(180deg, #92400e 0%, #5c2606 100%);
+      color: #fef3c7;
+      font-size: 12px;
+    }
+
+    .pad-fire-btn {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3px solid #fca5a5;
+      background: linear-gradient(180deg, #dc2626 0%, #881313 100%);
+      color: #ffffff;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.45);
+    }
+
+    /* Game Start / Clear / Over Modal Inside Stage */
+    .game-modal-box {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 0, 0, 0.85);
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .game-modal-box.hidden {
+      display: none;
+    }
+
+    .game-modal-card {
+      background: #171214;
+      border: 2px solid #b71c1c;
+      border-radius: 8px;
+      padding: 18px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    }
+
+    .game-modal-card h2 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 5vw, 32px);
+      color: #ff3b30;
+      text-shadow: 2px 2px 0 #000;
+      letter-spacing: 2px;
+    }
+
+    .game-modal-card p {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: #d4d4d8;
+      line-height: 1.5;
+    }
+
+    .game-modal-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .doom-action-btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 10px 16px;
+      min-height: 42px;
+      border-radius: 6px;
+      border: 2px outset #ff6b6b;
+      background: linear-gradient(180deg, #c62828 0%, #7f0000 100%);
+      color: #fff;
+      cursor: pointer;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .doom-action-btn.green {
+      border-color: #69f0ae;
+      background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%);
+    }
+
+    .doom-action-btn:active {
+      transform: scale(0.97);
     }
   </style>
 </head>
@@ -1145,12 +1443,12 @@
     <div class="brand">
       <span class="brand-badge">2ch風</span>
       <span>なんでも匿名掲示板</span>
-      <span class="sync-badge" id="syncBadge">ローカルモード</span>
+      <span class="sync-badge" id="syncBadge">ブラウザ保存ON</span>
     </div>
     <div class="toolbar-actions">
       <button type="button" class="btn btn-toolbar" id="btnRefresh">🔄 更新</button>
       <button type="button" class="btn btn-toolbar" id="btnNewThread">＋ 新規スレ立て</button>
-      <button type="button" class="btn btn-toolbar" id="btnShareConfig">🌐 共有設定</button>
+      <button type="button" class="btn btn-toolbar btn-doom-launch" id="btnMiniGame">🎮 DOOM 3D</button>
       <button type="button" class="btn btn-toolbar" id="btnFavFilter">★ お気に入り</button>
       <button type="button" class="btn btn-toolbar" id="btnLayoutToggle">2ペイン切替</button>
       <button type="button" class="btn btn-toolbar" id="btnDarkToggle">🌙 ダーク</button>
@@ -1234,2069 +1532,2289 @@
             <input type="file" id="ntHtmlFileInput" accept=".html,.htm,text/html" style="display:none;">
             <button type="button" class="aa-btn" id="ntPreviewToggle">👁 プレビュー</button>
           </div>
-          <textarea id="newThreadBody" class="textarea-box reply-textarea" placeholder="1レス目の本文を入力...（画像・動画のみでも可）"></textarea>
-          <iframe id="ntPreviewFrame" sandbox="" class="post-html-preview-frame" style="display:none;"></iframe>
+          <textarea id="newThreadBody" class="textarea-box reply-textarea" placeholder="1レス目の本文を入力（AAや&gt;&gt;アンカーも使えます）" required></textarea>
+          <iframe id="ntHtmlPreview" class="post-html-preview-frame" sandbox="allow-scripts" style="display:none;" title="HTMLプレビュー"></iframe>
         </div>
         <div class="media-upload-row">
-          <label class="media-file-label" for="newThreadCameraInput">📸 カメラで撮影</label>
-          <input type="file" id="newThreadCameraInput" accept="image/*" capture="environment" style="display:none;">
-          <label class="media-file-label" for="newThreadMediaInput">🖼️ 写真・動画</label>
-          <input type="file" id="newThreadMediaInput" accept="image/*,video/*" multiple style="display:none;">
-          <label class="media-file-label" for="newThreadAudioInput">🎵 MP3</label>
-          <input type="file" id="newThreadAudioInput" accept="audio/*,.mp3" multiple style="display:none;">
-          <label class="media-file-label" for="newThreadApkInput">📦 APK</label>
-          <input type="file" id="newThreadApkInput" accept=".apk,application/vnd.android.package-archive" style="display:none;">
+          <label class="media-file-label" for="ntFileInput">📎 画像・動画・音声添付</label>
+          <label class="media-file-label" for="ntCamPhoto">📷 写真を撮る</label>
+          <input type="file" id="ntCamPhoto" accept="image/*" capture="environment" style="display:none;">
+          <label class="media-file-label" for="ntCamVideo">🎥 動画を撮る</label>
+          <input type="file" id="ntCamVideo" accept="video/*" capture="environment" style="display:none;">
+          <label class="media-file-label" for="ntApkInput">📦 APK添付</label>
+          <input type="file" id="ntApkInput" accept=".apk,application/vnd.android.package-archive,application/octet-stream" style="display:none;">
+          <input type="file" id="ntFileInput" accept="image/*,video/*,audio/*" multiple style="display:none;">
+          <span class="hint-text" id="ntMediaHint">最大2ファイル（合計2MB目安）</span>
         </div>
-        <div class="media-preview-list" id="newThreadMediaPreview"></div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="button" class="btn" id="btnCancelModal">キャンセル</button>
-          <button type="submit" class="btn btn-primary" id="btnSubmitNewThread">スレッドを立てる</button>
+        <div class="media-preview-list" id="ntMediaPreview"></div>
+        <div class="reply-actions">
+          <span class="hint-text">Ctrl+Enter で送信</span>
+          <button type="submit" class="btn btn-primary">スレッドを立てる</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Share / Supabase Config Modal -->
-  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="shareModalTitle">🌐 オンライン共有設定（Supabase連携）</h3>
-        <button type="button" class="btn" id="btnCloseShareModal">✕</button>
+  <!-- Image Lightbox -->
+  <div class="lightbox-backdrop" id="imageLightbox">
+    <img id="lightboxImg" src="" alt="拡大画像">
+  </div>
+
+  <!-- =========================================================================
+       DOOM 1993 3D RAYCASTER GAME OVERLAY (iOS / Android Fullscreen Ready)
+       ========================================================================= -->
+  <div class="game-overlay" id="gameOverlay" role="dialog" aria-modal="true" aria-label="DOOM 1993 3D FPS">
+    <div class="game-topbar">
+      <div class="game-title-badge">
+        <span>🔫 DOOM 1993 JS</span>
+        <span id="doomStageLabel" style="color:#ffd54f;">[E1M1]</span>
       </div>
-      <p style="margin:0 0 8px; font-size:12px; color:var(--text-muted);">
-        他の人とも投稿を共有するには、無料の <strong>Supabase</strong> プロジェクトを作成して下のSQLを実行し、URLとAnon Keyを設定してください（HTML内の <code>DEFAULT_SUPABASE_URL</code> に直接書いて公開すれば、アクセスした全員が自動接続します）。
-      </p>
-      <details style="margin-bottom:10px; font-size:12px;">
-        <summary style="cursor:pointer; font-weight:bold; color:var(--text-link);">Supabase側で実行するSQLを表示</summary>
-        <div class="sql-box" id="sqlSnippet">create table if not exists threads (
-  id text primary key,
-  board_id text not null,
-  title text not null,
-  created_at bigint not null,
-  updated_at bigint not null
-);
+      <div class="game-top-actions">
+        <button type="button" class="game-top-btn" id="btnDoomMap">🗺️ MAP</button>
+        <button type="button" class="game-top-btn" id="btnDoomPad">🕹️ PAD</button>
+        <button type="button" class="game-top-btn" id="btnDoomFullscreen">⛶ 全画面</button>
+        <button type="button" class="game-top-btn close-btn" id="btnCloseGame">✕ 掲示板へ戻る</button>
+      </div>
+    </div>
 
-create table if not exists posts (
-  id bigserial primary key,
-  thread_id text not null references threads(id) on delete cascade,
-  num integer not null,
-  name text not null,
-  trip text default '',
-  mail text default '',
-  date_str text not null,
-  user_id text not null,
-  body text not null,
-  media_json text default '[]'
-);
-alter table posts add column if not exists media_json text default '[]';
+    <div class="game-stage-wrap" id="doomStageWrap">
+      <canvas id="doomCanvas"></canvas>
 
-alter table threads enable row level security;
-alter table posts enable row level security;
-create policy "public_read_threads" on threads for select using (true);
-create policy "public_insert_threads" on threads for insert with check (true);
-create policy "public_update_threads" on threads for update using (true);
-create policy "public_read_posts" on posts for select using (true);
-create policy "public_insert_posts" on posts for insert with check (true);
-drop policy if exists "public_delete_threads" on threads;
-create policy "public_delete_threads" on threads for delete using (true);
-drop policy if exists "public_delete_posts" on posts;
-create policy "public_delete_posts" on posts for delete using (true);</div>
-        <button type="button" class="btn" id="btnCopySql">SQLをコピー</button>
-      </details>
-      <form id="shareConfigForm">
-        <div style="margin-bottom: 8px;">
-          <label for="cfgSupabaseUrl" style="display:block; font-weight:bold; font-size:12px; margin-bottom:3px;">Supabase Project URL</label>
-          <input type="url" id="cfgSupabaseUrl" class="input-text" style="width:100%;" placeholder="https://xxxxxxxxxxxx.supabase.co">
-        </div>
-        <div style="margin-bottom: 12px;">
-          <label for="cfgSupabaseKey" style="display:block; font-weight:bold; font-size:12px; margin-bottom:3px;">Supabase Anon Public Key</label>
-          <input type="text" id="cfgSupabaseKey" class="input-text" style="width:100%;" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
-        </div>
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
-          <button type="button" class="btn" id="btnDisconnectOnline">ローカルに戻す</button>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn" id="btnCancelShare">閉じる</button>
-            <button type="submit" class="btn btn-primary">接続して同期する</button>
+      <!-- Start / Clear / Game Over Modal inside Stage -->
+      <div class="game-modal-box" id="doomModal">
+        <div class="game-modal-card">
+          <h2 id="doomModalTitle">DOOM 1993 JS</h2>
+          <p id="doomModalDesc">
+            iOS / Android / PC 対応 3DレイキャスティングFPS<br>
+            <strong>スマホ操作:</strong> 左パッドで移動・旋回 / 画面スライドで視点回転 / 右ボタンで射撃・ドア開放<br>
+            <strong>PC操作:</strong> WASD/矢印 移動 | Space/クリック 射撃 | E ドア | F 全画面
+          </p>
+          <div class="game-modal-btns" id="doomModalBtns">
+            <button type="button" class="doom-action-btn" id="btnDoomStart">🔥 RIP AND TEAR (出撃)</button>
+            <button type="button" class="doom-action-btn green" id="btnDoomFullscreenStart">⛶ 全画面で出撃</button>
           </div>
         </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Confirm Reset Modal -->
-  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
-    <div class="modal-card" style="max-width:380px;">
-      <div class="modal-header">
-        <h3 id="resetModalTitle">データの初期化</h3>
-        <button type="button" class="btn" id="btnCloseResetModal">✕</button>
-      </div>
-      <p style="margin:0 0 14px; font-size:13px;">ローカルに保存したスレッド・書き込み・お気に入りを初期状態に戻しますか？</p>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn" id="btnCancelReset">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="btnConfirmReset" style="background:#c62828; border-color:#8e0000;">初期化する</button>
       </div>
     </div>
-  </div>
 
-  <!-- Delete Confirm Modal -->
-  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
-    <div class="modal-card" style="max-width:380px;">
-      <div class="modal-header">
-        <h3 id="deleteModalTitle">削除の確認</h3>
-        <button type="button" class="btn" id="btnCloseDeleteModal">✕</button>
+    <!-- Classic Status Bar -->
+    <div class="doom-hud-bar">
+      <div class="doom-hud-panel">
+        <div class="doom-hud-val" id="doomAmmo">24</div>
+        <div class="doom-hud-lbl">AMMO</div>
       </div>
-      <p id="deleteModalMsg" style="margin:0 0 14px; font-size:13px;">この投稿を削除しますか？</p>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn" id="btnCancelDelete">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="btnConfirmDelete" style="background:#c62828; border-color:#8e0000;">削除する</button>
+      <div class="doom-hud-panel">
+        <div class="doom-hud-val" id="doomHealth">100%</div>
+        <div class="doom-hud-lbl">HEALTH</div>
+      </div>
+      <div class="doom-face-box">
+        <canvas id="doomFaceCanvas" width="60" height="60"></canvas>
+      </div>
+      <div class="doom-hud-panel">
+        <div class="doom-hud-val" id="doomArmor">25%</div>
+        <div class="doom-hud-lbl">ARMOR</div>
+      </div>
+      <div class="doom-hud-panel">
+        <div class="doom-hud-val" id="doomKills">0/8</div>
+        <div class="doom-hud-lbl">KILLS</div>
       </div>
     </div>
-  </div>
 
-  <div class="lightbox-backdrop" id="mediaLightbox" role="dialog" aria-modal="true" aria-label="画像拡大表示">
-    <img id="lightboxImg" src="" alt="拡大画像">
+    <!-- Touch Gamepad for iOS / Android -->
+    <div class="game-touch-bar" id="gameTouchBar">
+      <div class="dpad-grid">
+        <button type="button" class="pad-btn" data-code="KeyQ" aria-label="左平行移動">↖L</button>
+        <button type="button" class="pad-btn" data-code="KeyW" aria-label="前進">▲</button>
+        <button type="button" class="pad-btn" data-code="KeyE_STRAFE" aria-label="右平行移動">R↗</button>
+        <button type="button" class="pad-btn" data-code="ArrowLeft" aria-label="左旋回">↺</button>
+        <button type="button" class="pad-btn" data-code="KeyS" aria-label="後退">▼</button>
+        <button type="button" class="pad-btn" data-code="ArrowRight" aria-label="右旋回">↻</button>
+      </div>
+      <div class="action-cluster">
+        <button type="button" class="pad-btn pad-use-btn" data-code="KeyE">DOOR<br>開く</button>
+        <button type="button" class="pad-btn pad-fire-btn" data-code="Space">FIRE<br>撃つ</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    (function () {
-      // ▼ ネット公開時はここに自分のSupabase URLとAnon Keyを入れると全員が自動接続します ▼
-      const DEFAULT_SUPABASE_URL = 'https://kpldoxqiyzwgvfyhcfcu.supabase.co';
-      const DEFAULT_SUPABASE_KEY = 'sb_publishable_0nChT5kCrzal8uXbnIAlsQ_74V0iHCJ';
+    // =========================================================================
+    // 1. 2CHANNEL-STYLE BBS DATA & STATE
+    // =========================================================================
+    const STORAGE_KEY = '2ch_bbs_doom_v1';
 
-      const STORAGE_KEY = 'retro_2ch_bbs_v1';
-      const ONLINE_CFG_KEY = 'retro_2ch_bbs_online_cfg_v1';
+    const BOARDS = [
+      { id: 'vip', name: 'ニュー速VIP', desc: '雑談・ネタ・相談なんでもありの板です。' },
+      { id: 'retro', name: 'レトロゲーム・改造', desc: 'DOOM WAD・Wii Homebrew・PS3・iOS脱獄などの技術雑談板。' },
+      { id: 'dev', name: 'PC・スマホ開発', desc: 'HTML5・WebGL・Windows11・エミュレータ開発スレ。' },
+      { id: 'live', name: '実況・スコア報告', desc: '上の「🎮 DOOM 3D」のクリアタイムや戦績報告スレ。' }
+    ];
 
-      const DEFAULT_BOARDS = [
-        {
-          id: 'vip',
-          name: 'ニュー速VIP',
-          defaultName: '以下、VIPがお送りします',
-          desc: '雑談・暇つぶし・ネタ・相談なんでもありの板です。'
-        },
-        {
-          id: 'nanJ',
-          name: 'なんでも実況J',
-          defaultName: 'それでも動く名無し',
-          desc: 'スポーツ・日常・ニュースをリアルタイムで実況する板です。'
-        },
-        {
-          id: 'prog',
-          name: 'プログラミング',
-          defaultName: 'デフォルトの名無しさん',
-          desc: 'HTML/JSからサーバー構築、開発あるあるまで語る板です。'
-        },
-        {
-          id: 'food',
-          name: 'お料理・グルメ',
-          defaultName: 'ぱくぱく名無しさん',
-          desc: '自炊レシピ、深夜の飯テロ、おすすめのお店を語る板です。'
-        }
-      ];
+    const AA_PRESETS = [
+      { label: 'ｷﾀ━(ﾟ∀ﾟ)━!', text: 'ｷﾀ━━━━━━(ﾟ∀ﾟ)━━━━━━ !!!!!' },
+      { label: '(´・ω・`)', text: '(´・ω・`)' },
+      { label: '（　´∀｀）', text: '（　´∀｀）' },
+      { label: 'orz', text: '＿|￣|○' },
+      { label: 'モナー', text: '　 ∧＿∧\n　（　´∀｀）＜ ぬるぽ' },
+      { label: 'ガッ', text: '　 （　・∀・）　　　|　|　ｶﾞｯ\n　と　　　　）　 　 |　|\n　　 Ｙ　/ノ　　　 人\n　　　 /　）　 　 < 　>__Λ∩\n　 ＿/し\'　／／. Ｖ｀Д´）/ \n　（＿フ彡　　　　　 　　/' }
+    ];
 
-      function createInitialThreads() {
-        const now = Date.now();
-        return [
+    const HTML_SNIPPETS = {
+      heading: '<h3 style="color:#b71c1c;border-bottom:2px solid #b71c1c;padding-bottom:4px;">見出しタイトル</h3>\n<p>ここに本文を入力します。</p>',
+      card: '<div style="border:1px solid #888;background:#f9fbe7;padding:10px;border-radius:4px;">\n  <strong>【お知らせ】</strong> 装飾ボックス内のテキストです。\n</div>',
+      table: '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;">\n  <tr style="background:#eee;"><th>機種</th><th>動作状況</th></tr>\n  <tr><td>iPhone / Android</td><td>全画面タッチ対応</td></tr>\n  <tr><td>Windows 11</td><td>60fps快適動作</td></tr>\n</table>',
+      style: '<style>\n  .neon-box { background:#111; color:#39ff14; padding:10px; font-family:monospace; border:1px solid #39ff14; }\n</style>\n<div class="neon-box">UAC TERMINAL ONLINE...</div>'
+    };
+
+    function createInitialData() {
+      const now = Date.now();
+      return {
+        activeBoard: 'retro',
+        activeThreadId: 't_doom_1',
+        darkMode: false,
+        twoPane: true,
+        favOnly: false,
+        favorites: ['t_doom_1'],
+        threads: [
+          {
+            id: 't_doom_1',
+            boardId: 'retro',
+            title: '【DOOM】ブラウザ版3DレイキャスティングFPS総合スレ【iOS/Android全画面対応】',
+            createdAt: now - 3600 * 1000 * 5,
+            updatedAt: now - 1000 * 60 * 3,
+            posts: [
+              {
+                num: 1,
+                name: '名無しの海兵隊',
+                trip: '◆UAC1993',
+                mail: '',
+                date: format2chDate(now - 3600 * 1000 * 5),
+                id: 'DOOM93xA',
+                body: '上の「🎮 DOOM 3D」ボタンからiPhone・Android・PCでそのまま動く3D FPSが遊べるぞ！\n「⛶ 全画面」ボタンを押せばスマホでも画面いっぱいに広がる。\nクリアしたら戦績投稿ボタンでスコア晒していけ！'
+              },
+              {
+                num: 2,
+                name: '以下、名無しにかわりましてVIPがお送りします',
+                trip: '',
+                mail: 'sage',
+                date: format2chDate(now - 3600 * 1000 * 4),
+                id: 'iOS6sMod',
+                body: '>>1\nおお、iPhoneのSafariでも全画面＋画面スライド視点移動できて快適すぎるｗｗｗ\nドアは右のDOORボタンか近づいてEキーな'
+              },
+              {
+                num: 3,
+                name: '名無しの海兵隊',
+                trip: '',
+                mail: '',
+                date: format2chDate(now - 1000 * 60 * 3),
+                id: 'WADMaker',
+                body: '>>2\nFreedoomのWADファイルいじる合間の息抜きにちょうどいいな\nｷﾀ━━━━━━(ﾟ∀ﾟ)━━━━━━ !!!!!'
+              }
+            ]
+          },
           {
             id: 't_vip_1',
             boardId: 'vip',
-            title: '【朗報】ついに自分専用の2ch風掲示板が完成するｗｗｗｗｗ',
-            createdAt: now - 3600000 * 3,
-            updatedAt: now - 60000 * 4,
+            title: '【急募】古いiPhoneやWiiやPS3を改造して遊ぶの楽しすぎワロタｗｗｗ',
+            createdAt: now - 3600 * 1000 * 8,
+            updatedAt: now - 1000 * 60 * 18,
             posts: [
               {
                 num: 1,
-                name: '以下、VIPがお送りします',
+                name: '以下、名無しにかわりましてVIPがお送りします',
                 trip: '',
                 mail: '',
-                dateStr: '2026/12/08(火) 15:24:11.05',
-                userId: 'VipMaster0',
-                body: 'HTML1ファイルだけで動く懐かしの掲示板を作ったぞ\n>>1 へのアンカーもポップアップするしsage進行もできるぞ！\n上の「🌐 共有設定」からSupabaseを繋げばネットのみんなと書き込みを共有できるぞ！'
+                date: format2chDate(now - 3600 * 1000 * 8),
+                id: 'RetroLab',
+                body: '引き出しに眠ってた実機にHomebrewとかエミュ入れると急に神機になる現象なんなの'
               },
               {
                 num: 2,
-                name: '以下、VIPがお送りします',
+                name: '以下、名無しにかわりましてVIPがお送りします',
                 trip: '',
                 mail: 'sage',
-                dateStr: '2026/12/08(火) 15:25:42.88',
-                userId: 'KobeNeko1',
-                body: 'ｷﾀ━━━━(ﾟ∀ﾟ)━━━━!!\nこの淡いグレーと緑の名前、実家のような安心感があるな'
-              },
-              {
-                num: 3,
-                name: '以下、VIPがお送りします',
-                trip: '',
-                mail: '',
-                dateStr: '2026/12/08(火) 15:28:19.34',
-                userId: 'Aa職人999',
-                body: '　　　　　　　　 ∧∧\n　　　　　　　　(´･ω･`)\n　　　　　　　＿|　⊃／(＿＿_\n　　　　　　／ └-(＿＿＿_／\n　　　　　　￣￣￣￣￣￣￣\nちゃんとAAも崩れず表示されるかテスト'
-              },
-              {
-                num: 4,
-                name: '以下、VIPがお送りします',
-                trip: '',
-                mail: 'sage',
-                dateStr: '2026/12/08(火) 15:31:02.11',
-                userId: 'VipMaster0',
-                body: '>>2\n>>3\nおっ、バッチリ表示されてるな！\n名前の後ろに「#好きな文字」を入れるとトリップも付く仕様だぞ'
+                date: format2chDate(now - 1000 * 60 * 18),
+                id: 'Win11Dev',
+                body: '>>1\nわかる。そして最終的に自分でゲーム作り始めるところまでがテンプレ'
               }
             ]
           },
           {
-            id: 't_vip_2',
-            boardId: 'vip',
-            title: '寒い夜に一番うまい飲み物決定戦',
-            createdAt: now - 3600000 * 5,
-            updatedAt: now - 60000 * 18,
-            posts: [
-              {
-                num: 1,
-                name: '以下、VIPがお送りします',
-                trip: '',
-                mail: '',
-                dateStr: '2026/12/08(火) 13:12:00.40',
-                userId: 'HotDrink1',
-                body: '12月だし温かい飲み物が恋しい季節だな\n俺はコーンポタージュ一択'
-              },
-              {
-                num: 2,
-                name: '以下、VIPがお送りします',
-                trip: '',
-                mail: '',
-                dateStr: '2026/12/08(火) 13:14:22.19',
-                userId: 'Matcha222',
-                body: '>>1\n自販機の缶コンポタで最後までコーンが残るの好き'
-              },
-              {
-                num: 3,
-                name: '以下、VIPがお送りします',
-                trip: '',
-                mail: 'sage',
-                dateStr: '2026/12/08(火) 13:19:50.03',
-                userId: 'GingerTea',
-                body: 'ホットレモンか生姜湯だろ常識的に考えて'
-              }
-            ]
-          },
-          {
-            id: 't_nanJ_1',
-            boardId: 'nanJ',
-            title: '【定期】夕方6時、そろそろ晩飯の時間やね',
-            createdAt: now - 3600000 * 1,
-            updatedAt: now - 60000 * 2,
-            posts: [
-              {
-                num: 1,
-                name: 'それでも動く名無し',
-                trip: '',
-                mail: '',
-                dateStr: '2026/12/08(火) 17:40:10.77',
-                userId: 'NanJMin01',
-                body: 'お前ら今日の晩飯なんや？\nワイは鍋にする予定やで'
-              },
-              {
-                num: 2,
-                name: 'それでも動く名無し',
-                trip: '',
-                mail: '',
-                dateStr: '2026/12/08(火) 17:45:33.12',
-                userId: 'GyozaMan8',
-                body: '>>1\nええな、何鍋？ワイは冷凍餃子焼くだけや'
-              }
-            ]
-          },
-          {
-            id: 't_prog_1',
-            boardId: 'prog',
-            title: 'HTML + CSS + JS 1ファイルでWebアプリ作るの楽しすぎワロタ',
-            createdAt: now - 3600000 * 8,
-            updatedAt: now - 60000 * 45,
+            id: 't_dev_1',
+            boardId: 'dev',
+            title: '単一HTMLファイルだけでゲームと掲示板を同居させるスレ',
+            createdAt: now - 3600 * 1000 * 12,
+            updatedAt: now - 1000 * 60 * 40,
             posts: [
               {
                 num: 1,
                 name: 'デフォルトの名無しさん',
                 trip: '',
                 mail: '',
-                dateStr: '2026/12/08(火) 10:05:11.90',
-                userId: 'DevZero01',
-                body: 'ビルド環境もnpmもいらないから思い立ったらすぐブラウザで動くのが最高やね\nSupabaseとか繋げばネット公開も一瞬や'
-              },
-              {
-                num: 2,
-                name: 'デフォルトの名無しさん',
-                trip: '',
-                mail: 'sage',
-                dateStr: '2026/12/08(火) 10:12:44.08',
-                userId: 'VanillaJS',
-                body: '>>1\nわかる。依存ゼロのバニラJSは精神衛生に良い'
+                date: format2chDate(now - 3600 * 1000 * 12),
+                id: 'Html5God',
+                body: '1ファイル完結だとスマホに送ってそのままブラウザで開けるから最高だよな。\nHTML投稿モードを使えばレス内に自作のミニUIや表も埋め込めるぞ。'
               }
             ]
           },
           {
-            id: 't_food_1',
-            boardId: 'food',
-            title: '【飯テロ】お前らの最強の卵かけご飯(TKG)の食べ方教えて',
-            createdAt: now - 3600000 * 10,
-            updatedAt: now - 60000 * 90,
+            id: 't_live_1',
+            boardId: 'live',
+            title: '【戦績報告】DOOM 3D クリアタイム＆撃破数ランキングスレ',
+            createdAt: now - 3600 * 1000 * 2,
+            updatedAt: now - 1000 * 60 * 5,
             posts: [
               {
                 num: 1,
-                name: 'ぱくぱく名無しさん',
+                name: '名無しの海兵隊',
                 trip: '',
                 mail: '',
-                dateStr: '2026/12/08(火) 08:30:00.15',
-                userId: 'Tamago777',
-                body: 'ごま油＋塩昆布＋刻みネギが一番うまいと思うんだが異論ある？'
-              },
-              {
-                num: 2,
-                name: 'ぱくぱく名無しさん',
-                trip: '',
-                mail: '',
-                dateStr: '2026/12/08(火) 08:35:18.62',
-                userId: 'ButterSoy',
-                body: '>>1\nバター少し溶かしてだし醤油かけるのも罪深いぞ'
+                date: format2chDate(now - 3600 * 1000 * 2),
+                id: 'SpeedRun',
+                body: 'ゲームクリア画面の「📝 戦績をスレにレス投稿」を押すと自動でここに書き込まれるぞ！'
               }
             ]
           }
-        ];
-      }
-
-      function generateRandomId() {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        let res = '';
-        for (let i = 0; i < 8; i++) {
-          res += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return res;
-      }
-
-      function format2chDate(ts) {
-        const d = new Date(ts);
-        const days = ['日', '月', '火', '水', '木', '金', '土'];
-        const pad = (n, len = 2) => String(n).padStart(len, '0');
-        const y = d.getFullYear();
-        const m = pad(d.getMonth() + 1);
-        const day = pad(d.getDate());
-        const w = days[d.getDay()];
-        const hh = pad(d.getHours());
-        const mm = pad(d.getMinutes());
-        const ss = pad(d.getSeconds());
-        const ms = pad(Math.floor(d.getMilliseconds() / 10));
-        return `${y}/${m}/${day}(${w}) ${hh}:${mm}:${ss}.${ms}`;
-      }
-
-      function computeTrip(secret) {
-        if (!secret) return '';
-        let h1 = 0x811c9dc5;
-        let h2 = 0x12345678;
-        for (let i = 0; i < secret.length; i++) {
-          h1 ^= secret.charCodeAt(i);
-          h1 = Math.imul(h1, 0x01000193);
-          h2 = Math.imul(h2 ^ secret.charCodeAt(i), 0x5bd1e995);
-        }
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./';
-        let out = '';
-        const combined = (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
-        for (let i = 0; i < 10; i++) {
-          const code = combined.charCodeAt(i % combined.length) + i * 7;
-          out += chars.charAt(code % chars.length);
-        }
-        return out;
-      }
-
-      function parseNameWithTrip(rawName, defaultName) {
-        const trimmed = (rawName || '').trim();
-        if (!trimmed) {
-          return { name: defaultName, trip: '' };
-        }
-        const idx = trimmed.indexOf('#');
-        if (idx === -1) {
-          return { name: trimmed.replace(/◆/g, '◇'), trip: '' };
-        }
-        const base = trimmed.slice(0, idx).replace(/◆/g, '◇') || defaultName;
-        const key = trimmed.slice(idx + 1);
-        return { name: base, trip: key ? '◆' + computeTrip(key) : '' };
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function loadOnlineConfig() {
-        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY) {
-          return { url: DEFAULT_SUPABASE_URL.replace(/\/+$/, ''), key: DEFAULT_SUPABASE_KEY };
-        }
-        try {
-          const raw = localStorage.getItem(ONLINE_CFG_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.url && parsed.key) {
-              return { url: parsed.url.replace(/\/+$/, ''), key: parsed.key };
-            }
-          }
-        } catch (e) {
-          // ignore
-        }
-        return { url: '', key: '' };
-      }
-
-      function saveOnlineConfig(url, key) {
-        try {
-          if (!url || !key) {
-            localStorage.removeItem(ONLINE_CFG_KEY);
-          } else {
-            localStorage.setItem(ONLINE_CFG_KEY, JSON.stringify({ url: url.replace(/\/+$/, ''), key }));
-          }
-        } catch (e) {
-          // ignore
-        }
-      }
-
-      let onlineConfig = loadOnlineConfig();
-
-      function isOnlineMode() {
-        return !!(onlineConfig.url && onlineConfig.key);
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.threads) && parsed.threads.length > 0) {
-              return parsed;
-            }
-          }
-        } catch (e) {
-          // ignore
-        }
-        return {
-          currentBoardId: 'vip',
-          currentThreadId: 't_vip_1',
-          myUserId: generateRandomId(),
-          favorites: [],
-          darkMode: false,
-          twoPane: true,
-          threads: createInitialThreads()
-        };
-      }
-
-      let state = loadState();
-      const HTML_MARKER = '<!--2CH_HTML-->';
-      const HTML_SNIPPETS = {
-        heading: '<h3>見出しタイトル</h3>\n<p>本文テキストです。<strong>太字</strong>や<span style="color:#c62828;">赤文字</span>が使えます。</p>',
-        card: '<div style="padding:12px;border:1px solid #90caf9;background:#f0f7ff;border-radius:4px;">\n  <h4 style="margin:0 0 4px;color:#1565c0;">お知らせカード</h4>\n  <p style="margin:0;font-size:13px;">HTMLとCSSで自由にレイアウトできます。</p>\n</div>',
-        table: '<table style="width:100%;border-collapse:collapse;font-size:13px;">\n  <tr style="background:#e8f5e9;"><th style="border:1px solid #aaa;padding:5px;">項目</th><th style="border:1px solid #aaa;padding:5px;">内容</th></tr>\n  <tr><td style="border:1px solid #aaa;padding:5px;">テスト</td><td style="border:1px solid #aaa;padding:5px;">OK</td></tr>\n</table>',
-        style: '<style>\n  .box2ch { padding:10px; border-left:4px solid #800000; background:#fffaf0; }\n</style>\n<div class="box2ch">独自スタイル付きHTML投稿です</div>'
+        ]
       };
+    }
 
-      let uiState = {
-        searchQuery: '',
-        sortBy: 'updated',
-        favOnly: false,
-        filterByUserId: null,
-        highlightPostNum: null,
-        threadSearchQuery: '',
-        replyMedia: [],
-        newThreadMedia: [],
-        replyMode: 'text',
-        replyPreview: false,
-        ntMode: 'text',
-        ntPreview: false,
-        showHtmlSource: {}
-      };
+    function format2chDate(ts) {
+      const d = new Date(ts);
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const day = days[d.getDay()];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      const ms = String(Math.floor(d.getMilliseconds() / 10)).padStart(2, '0');
+      return `${yyyy}/${mm}/${dd}(${day}) ${hh}:${min}:${ss}.${ms}`;
+    }
 
-      function sanitizePostedHtml(rawHtml) {
-        return String(rawHtml || '')
-          .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-          .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
-          .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-          .replace(/javascript\s*:/gi, 'blocked:');
+    function getSessionDailyId() {
+      let id = sessionStorage.getItem('2ch_daily_id');
+      if (!id) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        id = '';
+        for (let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
+        sessionStorage.setItem('2ch_daily_id', id);
       }
+      return id;
+    }
 
-      function buildHtmlSrcdoc(rawHtml) {
-        const clean = sanitizePostedHtml(rawHtml);
-        return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-          body { margin: 0; padding: 10px 12px; font-family: "MS PGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; font-size: 14px; line-height: 1.5; color: #222; background: #fff; word-break: break-word; }
-          img { max-width: 100%; height: auto; }
-        </style></head><body>${clean}</body></html>`;
+    function parseNameAndTrip(rawName, defaultName) {
+      const trimmed = (rawName || '').trim();
+      if (!trimmed) return { name: defaultName, trip: '' };
+      const sharpIdx = trimmed.indexOf('#');
+      if (sharpIdx === -1) return { name: trimmed, trip: '' };
+      const baseName = trimmed.slice(0, sharpIdx) || defaultName;
+      const key = trimmed.slice(sharpIdx + 1);
+      if (!key) return { name: baseName, trip: '' };
+      let hash = 2166136261;
+      for (let i = 0; i < key.length; i++) {
+        hash ^= key.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
       }
-
-      function adjustHtmlFrameHeight(iframe) {
-        try {
-          const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
-          if (doc && doc.body) {
-            const h = Math.max(54, Math.min(480, doc.body.scrollHeight + 4));
-            iframe.style.height = h + 'px';
-          }
-        } catch (e) {
-          iframe.style.height = '160px';
-        }
+      const tripChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./';
+      let trip = '◆';
+      let v = Math.abs(hash);
+      for (let i = 0; i < 8; i++) {
+        trip += tripChars[v % tripChars.length];
+        v = Math.floor(v / 3) + i * 17;
       }
+      return { name: baseName, trip };
+    }
 
-      function parsePostBodyFormat(post) {
-        const raw = String(post.body || '');
-        if (post.isHtml || raw.startsWith(HTML_MARKER)) {
-          return {
-            isHtml: true,
-            content: raw.startsWith(HTML_MARKER) ? raw.slice(HTML_MARKER.length) : raw
-          };
+    let state = loadState();
+    let filterId = null;
+    let replyMediaList = [];
+    let ntMediaList = [];
+    let replyIsHtml = false;
+    let ntIsHtml = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.threads)) return parsed;
         }
-        return { isHtml: false, content: raw };
+      } catch (e) {
+        console.warn('Storage load error:', e);
       }
+      return createInitialData();
+    }
 
-      function readFileAsDataUrl(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
-          reader.readAsDataURL(file);
-        });
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('保存容量の上限に達しました（添付ファイルが大きすぎる可能性があります）');
       }
-
-      function compressImageFile(file) {
-        return new Promise((resolve, reject) => {
-          if (file.type === 'image/gif') {
-            readFileAsDataUrl(file).then(resolve).catch(reject);
-            return;
-          }
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-              const maxDim = 1024;
-              let w = img.width;
-              let h = img.height;
-              if (w > maxDim || h > maxDim) {
-                if (w >= h) {
-                  h = Math.round(h * (maxDim / w));
-                  w = maxDim;
-                } else {
-                  w = Math.round(w * (maxDim / h));
-                  h = maxDim;
-                }
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve(canvas.toDataURL('image/jpeg', 0.82));
-            };
-            img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
-            img.src = e.target.result;
-          };
-          reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
-          reader.readAsDataURL(file);
-        });
-      }
-
-      async function handleMediaFiles(fileList, targetArray, previewContainerId) {
-        const files = Array.from(fileList || []);
-        for (const file of files) {
-          if (targetArray.length >= 4) {
-            showToast('添付は1回の投稿につき最大4つまでです');
-            break;
-          }
-          try {
-            if (file.type.startsWith('image/')) {
-              const src = await compressImageFile(file);
-              targetArray.push({ type: 'image', src, name: file.name });
-            } else if (file.type.startsWith('video/')) {
-              if (file.size <= 4 * 1024 * 1024) {
-                const src = await readFileAsDataUrl(file);
-                targetArray.push({ type: 'video', src, name: file.name });
-              } else {
-                const objUrl = URL.createObjectURL(file);
-                targetArray.push({ type: 'video', src: objUrl, name: file.name, sessionOnly: true });
-                showToast('4MB超の動画は現在のセッションのみ表示されます');
-              }
-            } else if (file.type.startsWith('audio/') || file.name.toLowerCase().endsWith('.mp3')) {
-              if (file.size <= 8 * 1024 * 1024) {
-                const src = await readFileAsDataUrl(file);
-                targetArray.push({ type: 'audio', src, name: file.name });
-              } else {
-                const objUrl = URL.createObjectURL(file);
-                targetArray.push({ type: 'audio', src: objUrl, name: file.name, sessionOnly: true });
-                showToast('8MB超の音声は現在のセッションのみ再生できます');
-              }
-            } else if (file.name.toLowerCase().endsWith('.apk') || file.type === 'application/vnd.android.package-archive') {
-              if (file.size <= 15 * 1024 * 1024) {
-                const src = await readFileAsDataUrl(file);
-                targetArray.push({ type: 'apk', src, name: file.name, size: file.size });
-              } else {
-                const objUrl = URL.createObjectURL(file);
-                targetArray.push({ type: 'apk', src: objUrl, name: file.name, size: file.size, sessionOnly: true });
-                showToast('15MB超のAPKは現在のセッションのみダウンロードできます');
-              }
-            } else {
-              showToast('画像・動画・MP3・APKファイルを選択してください');
-            }
-          } catch (err) {
-            showToast(err.message);
-          }
-        }
-        renderMediaPreview(targetArray, previewContainerId);
-      }
-
-      function renderMediaPreview(targetArray, containerId) {
-        const box = document.getElementById(containerId);
-        if (!box) return;
-        box.innerHTML = '';
-        targetArray.forEach((item, idx) => {
-          const wrap = document.createElement('div');
-          wrap.className = 'media-preview-item';
-          if (item.type === 'image') {
-            const img = document.createElement('img');
-            img.src = item.src;
-            img.alt = item.name || '添付画像';
-            wrap.appendChild(img);
-          } else if (item.type === 'video') {
-            const vid = document.createElement('video');
-            vid.src = item.src;
-            vid.muted = true;
-            vid.playsInline = true;
-            wrap.appendChild(vid);
-          } else if (item.type === 'audio') {
-            const audBox = document.createElement('div');
-            audBox.className = 'media-preview-audio';
-            audBox.textContent = '🎵 ' + (item.name || '音声');
-            wrap.appendChild(audBox);
-          } else if (item.type === 'apk') {
-            const apkBox = document.createElement('div');
-            apkBox.className = 'media-preview-audio';
-            apkBox.textContent = '📦 ' + (item.name || 'app.apk');
-            wrap.appendChild(apkBox);
-          }
-          const rm = document.createElement('button');
-          rm.type = 'button';
-          rm.className = 'media-remove-btn';
-          rm.textContent = '×';
-          rm.title = '削除';
-          rm.addEventListener('click', () => {
-            targetArray.splice(idx, 1);
-            renderMediaPreview(targetArray, containerId);
-          });
-          wrap.appendChild(rm);
-          box.appendChild(wrap);
-        });
-      }
-      let pollTimer = null;
-      let pendingDeleteAction = null;
-      let isSyncing = false;
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          // ignore
-        }
-      }
-
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => el.classList.remove('show'), 2600);
-      }
-
-      async function sbFetch(path, options = {}) {
-        const baseHeaders = {
-          'apikey': onlineConfig.key,
-          'Content-Type': 'application/json'
-        };
-        if (onlineConfig.key.startsWith('eyJ')) {
-          baseHeaders['Authorization'] = 'Bearer ' + onlineConfig.key;
-        }
-        const headers = Object.assign(baseHeaders, options.headers || {});
-        const res = await fetch(onlineConfig.url + '/rest/v1/' + path, Object.assign({}, options, { headers }));
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
-        const text = await res.text();
-        return text ? JSON.parse(text) : null;
-      }
-
-      async function syncFromSupabase(silent = false) {
-        if (!isOnlineMode() || isSyncing) return;
-        isSyncing = true;
-        try {
-          const [threadsRows, postsRows] = await Promise.all([
-            sbFetch('threads?select=*&order=updated_at.desc'),
-            sbFetch('posts?select=*&order=num.asc')
-          ]);
-          const postsByThread = {};
-          (postsRows || []).forEach(p => {
-            if (!postsByThread[p.thread_id]) postsByThread[p.thread_id] = [];
-            const rawBody = p.body || '';
-            const isHtmlFlag = rawBody.startsWith(HTML_MARKER);
-            postsByThread[p.thread_id].push({
-              num: p.num,
-              name: p.name,
-              trip: p.trip || '',
-              mail: p.mail || '',
-              dateStr: p.date_str,
-              userId: p.user_id,
-              isHtml: isHtmlFlag,
-              body: isHtmlFlag ? rawBody.slice(HTML_MARKER.length) : rawBody,
-              media: (() => { try { return JSON.parse(p.media_json || '[]'); } catch (e) { return []; } })()
-            });
-          });
-          state.threads = (threadsRows || []).map(t => ({
-            id: t.id,
-            boardId: t.board_id,
-            title: t.title,
-            createdAt: Number(t.created_at),
-            updatedAt: Number(t.updated_at),
-            posts: postsByThread[t.id] || []
-          }));
-          const prevThread = getCurrentThread();
-          const prevSig = prevThread ? prevThread.posts.map(p => `${p.num}:${p.body.length}:${(p.media || []).length}`).join('|') : '';
-
-          if (state.threads.length > 0 && !state.threads.some(t => t.id === state.currentThreadId)) {
-            const match = state.threads.find(t => t.boardId === state.currentBoardId) || state.threads[0];
-            state.currentThreadId = match.id;
-          }
-          renderThreadList();
-
-          const nextThread = getCurrentThread();
-          const nextSig = nextThread ? nextThread.posts.map(p => `${p.num}:${p.body.length}:${(p.media || []).length}`).join('|') : '';
-          const isPlayingMedia = Array.from(document.querySelectorAll('#threadView video, #threadView audio'))
-            .some(el => !el.paused && !el.ended);
-
-          if (!silent || (prevSig !== nextSig && !isPlayingMedia)) {
-            renderThreadViewPreservingInput();
-          } else if (prevSig !== nextSig && isPlayingMedia && nextThread) {
-            appendNewPostsOnly(nextThread);
-          }
-          if (!silent) showToast('最新のスレッド・レスを取得しました');
-        } catch (err) {
-          if (!silent) showToast('同期エラー: ' + err.message);
-        } finally {
-          isSyncing = false;
-        }
-      }
-
-      function startPollingIfOnline() {
-        clearInterval(pollTimer);
-        if (isOnlineMode()) {
-          pollTimer = setInterval(() => {
-            syncFromSupabase(true);
-          }, 10000);
-        }
-      }
-
-      function getCurrentBoard() {
-        return DEFAULT_BOARDS.find(b => b.id === state.currentBoardId) || DEFAULT_BOARDS[0];
-      }
-
-      function getCurrentThread() {
-        return state.threads.find(t => t.id === state.currentThreadId) || null;
-      }
-
-      function calcIkioi(thread) {
-        const hours = Math.max(0.2, (Date.now() - thread.createdAt) / 3600000);
-        return Math.round((thread.posts.length / (hours / 24)));
-      }
-
-      function applyLayoutClasses() {
-        document.body.classList.toggle('dark-mode', !!state.darkMode);
-        const container = document.getElementById('appContainer');
-        container.classList.toggle('two-pane', !!state.twoPane);
-        document.getElementById('btnDarkToggle').textContent = state.darkMode ? '☀️ ライト' : '🌙 ダーク';
-        document.getElementById('btnLayoutToggle').classList.toggle('active', !!state.twoPane);
-        document.getElementById('btnFavFilter').classList.toggle('active', !!uiState.favOnly);
-
-        const badge = document.getElementById('syncBadge');
-        if (isOnlineMode()) {
-          badge.textContent = '🌐 オンライン共有中';
-          badge.classList.add('online');
-        } else {
-          badge.textContent = 'ローカルモード';
-          badge.classList.remove('online');
-        }
-      }
-
-      function renderBoardNav() {
-        const nav = document.getElementById('boardNav');
-        nav.innerHTML = '';
-        DEFAULT_BOARDS.forEach(board => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'board-tab' + (board.id === state.currentBoardId ? ' active' : '');
-          btn.textContent = board.name;
-          btn.addEventListener('click', () => {
-            state.currentBoardId = board.id;
-            uiState.favOnly = false;
-            uiState.filterByUserId = null;
-            uiState.highlightPostNum = null;
-            const firstInBoard = state.threads.find(t => t.boardId === board.id);
-            state.currentThreadId = firstInBoard ? firstInBoard.id : null;
-            saveState();
-            renderAll();
-          });
-          nav.appendChild(btn);
-        });
-      }
-
-      function renderThreadList() {
-        const board = getCurrentBoard();
-        document.getElementById('boardTitle').textContent = board.name;
-        document.getElementById('boardDesc').textContent = board.desc;
-
-        let list = state.threads.filter(t => {
-          if (uiState.favOnly) {
-            return state.favorites.includes(t.id);
-          }
-          return t.boardId === state.currentBoardId;
-        });
-
-        const q = uiState.searchQuery.trim().toLowerCase();
-        if (q) {
-          list = list.filter(t => t.title.toLowerCase().includes(q));
-        }
-
-        if (uiState.sortBy === 'updated') {
-          list.sort((a, b) => b.updatedAt - a.updatedAt);
-        } else if (uiState.sortBy === 'ikioi') {
-          list.sort((a, b) => calcIkioi(b) - calcIkioi(a));
-        } else if (uiState.sortBy === 'count') {
-          list.sort((a, b) => b.posts.length - a.posts.length);
-        }
-
-        document.getElementById('threadListHeading').textContent = uiState.favOnly
-          ? `お気に入りスレ (${list.length})`
-          : `スレッド一覧 (${list.length})`;
-
-        const ul = document.getElementById('threadList');
-        ul.innerHTML = '';
-
-        if (list.length === 0) {
-          const empty = document.createElement('li');
-          empty.className = 'empty-state';
-          empty.textContent = uiState.favOnly ? 'お気に入りのスレッドはありません。' : 'スレッドがありません。「＋ 新規スレ立て」から作成できます。';
-          ul.appendChild(empty);
-          return;
-        }
-
-        list.forEach((thread, index) => {
-          const li = document.createElement('li');
-          li.className = 'thread-item' + (thread.id === state.currentThreadId ? ' active' : '');
-          const isFav = state.favorites.includes(thread.id);
-          const ikioi = calcIkioi(thread);
-
-          const mainDiv = document.createElement('div');
-          mainDiv.className = 'thread-item-main';
-
-          const titleSpan = document.createElement('span');
-          titleSpan.className = 'thread-item-title';
-          titleSpan.textContent = `${index + 1}: ${thread.title} (${thread.posts.length})`;
-
-          const metaDiv = document.createElement('div');
-          metaDiv.className = 'thread-item-meta';
-          const lastPost = thread.posts[thread.posts.length - 1];
-          metaDiv.innerHTML = `<span>勢い: ${ikioi}</span><span>最終: ${escapeHtml(lastPost ? lastPost.dateStr.slice(5, 16) : '')}</span>`;
-
-          mainDiv.appendChild(titleSpan);
-          mainDiv.appendChild(metaDiv);
-
-          const favBtn = document.createElement('button');
-          favBtn.type = 'button';
-          favBtn.className = 'fav-btn' + (isFav ? ' starred' : '');
-          favBtn.title = isFav ? 'お気に入り解除' : 'お気に入り登録';
-          favBtn.textContent = isFav ? '★' : '☆';
-          favBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (state.favorites.includes(thread.id)) {
-              state.favorites = state.favorites.filter(id => id !== thread.id);
-              showToast('お気に入りから削除しました');
-            } else {
-              state.favorites.push(thread.id);
-              showToast('お気に入りに追加しました');
-            }
-            saveState();
-            renderThreadList();
-          });
-
-          li.appendChild(mainDiv);
-          li.appendChild(favBtn);
-          li.addEventListener('click', () => {
-            state.currentThreadId = thread.id;
-            uiState.filterByUserId = null;
-            uiState.highlightPostNum = null;
-            uiState.threadSearchQuery = '';
-            saveState();
-            renderThreadList();
-            renderThreadView();
-            if (!state.twoPane || window.innerWidth <= 860) {
-              document.getElementById('threadView').scrollIntoView({ behavior: 'smooth' });
-            }
-          });
-
-          ul.appendChild(li);
-        });
-      }
-
-      function formatPostBodyHtml(body) {
-        const escaped = escapeHtml(body);
-        return escaped.replace(/&gt;&gt;(\d+(?:-\d+)?)/g, (match, numPart) => {
-          const firstNum = parseInt(numPart.split('-')[0], 10);
-          return `<span class="anchor-link" data-anchor="${firstNum}">${match}</span>`;
-        });
-      }
-
-      function computeBackrefs(posts) {
-        const map = {};
-        posts.forEach(p => {
-          const matches = p.body.match(/>>(\d+)/g) || [];
-          const seen = new Set();
-          matches.forEach(m => {
-            const target = parseInt(m.slice(2), 10);
-            if (!seen.has(target) && target !== p.num) {
-              seen.add(target);
-              if (!map[target]) map[target] = [];
-              map[target].push(p.num);
-            }
-          });
-        });
-        return map;
-      }
-
-      function isLikelyAA(body) {
-        return /[∧∨＿￣┃━─┌┐└┘├┤┬┴┼彡ﾐｼﾂヽノ／＼]/.test(body) && body.includes('\n');
-      }
-
-      function renderPostElement(post, idCounts, backrefs) {
-        const div = document.createElement('article');
-        div.className = 'post-card' + (uiState.highlightPostNum === post.num ? ' highlighted' : '');
-        div.id = `post-${post.num}`;
-
-        const meta = document.createElement('div');
-        meta.className = 'post-meta';
-
-        const numBtn = document.createElement('button');
-        numBtn.type = 'button';
-        numBtn.className = 'post-num-btn';
-        numBtn.textContent = `${post.num}`;
-        numBtn.title = `>>${post.num} に返信する`;
-        numBtn.addEventListener('click', () => insertAnchorToReply(post.num));
-
-        const colon1 = document.createTextNode(' ：');
-
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'post-name';
-        nameSpan.textContent = post.name;
-
-        meta.appendChild(numBtn);
-        meta.appendChild(colon1);
-        meta.appendChild(nameSpan);
-
-        if (post.trip) {
-          const tripSpan = document.createElement('span');
-          tripSpan.className = 'post-trip';
-          tripSpan.textContent = ' ' + post.trip;
-          meta.appendChild(tripSpan);
-        }
-
-        if (post.mail) {
-          const mailSpan = document.createElement('span');
-          mailSpan.className = 'post-mail';
-          mailSpan.textContent = ` [${post.mail}]`;
-          meta.appendChild(mailSpan);
-        }
-
-        const dateSpan = document.createElement('span');
-        dateSpan.className = 'post-date';
-        dateSpan.textContent = `：${post.dateStr} `;
-        meta.appendChild(dateSpan);
-
-        const count = idCounts[post.userId] || 1;
-        const idBtn = document.createElement('button');
-        idBtn.type = 'button';
-        idBtn.className = 'post-id-btn' + (count >= 3 ? ' many' : '');
-        idBtn.textContent = `ID:${post.userId}${count > 1 ? `(${count})` : ''}`;
-        idBtn.title = 'このIDのレスを抽出';
-        idBtn.addEventListener('click', () => {
-          uiState.filterByUserId = uiState.filterByUserId === post.userId ? null : post.userId;
-          renderThreadView();
-        });
-        meta.appendChild(idBtn);
-
-        const parsedBody = parsePostBodyFormat(post);
-        if (parsedBody.isHtml) {
-          const htmlBadge = document.createElement('span');
-          htmlBadge.className = 'post-html-badge';
-          htmlBadge.textContent = 'HTML';
-          meta.appendChild(htmlBadge);
-
-          const srcKey = `${state.currentThreadId || ''}_${post.num}`;
-          const srcBtn = document.createElement('button');
-          srcBtn.type = 'button';
-          srcBtn.className = 'post-del-btn';
-          srcBtn.style.color = 'var(--text-link)';
-          srcBtn.style.borderColor = 'var(--border-color)';
-          srcBtn.textContent = uiState.showHtmlSource[srcKey] ? 'プレビュー' : 'ソース';
-          srcBtn.addEventListener('click', () => {
-            uiState.showHtmlSource[srcKey] = !uiState.showHtmlSource[srcKey];
-            renderThreadViewPreservingInput();
-          });
-          meta.appendChild(srcBtn);
-        }
-
-        if (post.userId === state.myUserId) {
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'post-del-btn';
-          delBtn.textContent = '削除';
-          delBtn.title = '自分の書き込みを削除';
-          delBtn.addEventListener('click', () => {
-            openDeleteModal(
-              post.num === 1 ? '1レス目を削除するとスレッドごと削除されます。削除しますか？' : `レス >>${post.num} を削除しますか？`,
-              async () => {
-                const thread = getCurrentThread();
-                if (!thread) return;
-                if (post.num === 1) {
-                  await deleteThreadById(thread.id);
-                } else {
-                  await deletePostByNum(thread.id, post.num);
-                }
-              }
-            );
-          });
-          meta.appendChild(delBtn);
-        }
-
-        div.appendChild(meta);
-        if (parsedBody.content) {
-          if (parsedBody.isHtml) {
-            const srcKey = `${state.currentThreadId || ''}_${post.num}`;
-            if (uiState.showHtmlSource[srcKey]) {
-              const pre = document.createElement('pre');
-              pre.className = 'post-html-source';
-              pre.textContent = parsedBody.content;
-              div.appendChild(pre);
-            } else {
-              const iframe = document.createElement('iframe');
-              iframe.className = 'post-html-frame';
-              iframe.setAttribute('sandbox', '');
-              iframe.srcdoc = buildHtmlSrcdoc(parsedBody.content);
-              iframe.addEventListener('load', () => adjustHtmlFrameHeight(iframe));
-              div.appendChild(iframe);
-            }
-          } else {
-            const bodyDiv = document.createElement('div');
-            bodyDiv.className = 'post-body' + (isLikelyAA(parsedBody.content) ? ' post-aa' : '');
-            bodyDiv.innerHTML = formatPostBodyHtml(parsedBody.content);
-            div.appendChild(bodyDiv);
-          }
-        }
-
-        if (Array.isArray(post.media) && post.media.length > 0) {
-          const mediaList = document.createElement('div');
-          mediaList.className = 'post-media-list';
-          post.media.forEach(m => {
-            if (m.type === 'image') {
-              const img = document.createElement('img');
-              img.className = 'post-media-img';
-              img.src = m.src;
-              img.alt = m.name || '投稿画像';
-              img.loading = 'lazy';
-              img.addEventListener('click', () => {
-                document.getElementById('lightboxImg').src = m.src;
-                document.getElementById('mediaLightbox').classList.add('open');
-              });
-              mediaList.appendChild(img);
-            } else if (m.type === 'video') {
-              const vid = document.createElement('video');
-              vid.className = 'post-media-video';
-              vid.src = m.src;
-              vid.controls = true;
-              vid.playsInline = true;
-              vid.preload = 'auto';
-              mediaList.appendChild(vid);
-            } else if (m.type === 'audio') {
-              const card = document.createElement('div');
-              card.className = 'post-audio-card';
-              const label = document.createElement('div');
-              label.className = 'post-audio-name';
-              label.textContent = '🎵 ' + (m.name || '音声ファイル');
-              const aud = document.createElement('audio');
-              aud.className = 'post-media-audio';
-              aud.src = m.src;
-              aud.controls = true;
-              aud.preload = 'auto';
-              card.appendChild(label);
-              card.appendChild(aud);
-              mediaList.appendChild(card);
-            } else if (m.type === 'apk') {
-              const card = document.createElement('div');
-              card.className = 'post-file-card';
-              const info = document.createElement('div');
-              info.className = 'post-file-info';
-              const nameEl = document.createElement('div');
-              nameEl.className = 'post-file-name';
-              nameEl.textContent = '📦 ' + (m.name || 'app.apk');
-              const sizeEl = document.createElement('div');
-              sizeEl.className = 'post-file-size';
-              sizeEl.textContent = m.size ? `Android APK (${(m.size / (1024 * 1024)).toFixed(2)} MB)` : 'Android APK';
-              info.appendChild(nameEl);
-              info.appendChild(sizeEl);
-              const dl = document.createElement('a');
-              dl.className = 'btn btn-primary post-file-dl';
-              dl.href = m.src;
-              dl.download = m.name || 'app.apk';
-              dl.textContent = '⬇ ダウンロード';
-              card.appendChild(info);
-              card.appendChild(dl);
-              mediaList.appendChild(card);
-            }
-          });
-          div.appendChild(mediaList);
-        }
-
-        const refs = backrefs[post.num];
-        if (refs && refs.length > 0) {
-          const bar = document.createElement('div');
-          bar.className = 'backref-bar';
-          refs.forEach(refNum => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'backref-chip';
-            chip.textContent = `>>${refNum}`;
-            chip.dataset.anchor = String(refNum);
-            chip.addEventListener('click', () => scrollToPost(refNum));
-            bar.appendChild(chip);
-          });
-          div.appendChild(bar);
-        }
-
-        return div;
-      }
-
-      function insertAnchorToReply(num) {
-        const ta = document.getElementById('replyBody');
-        if (!ta) return;
-        const prefix = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
-        ta.value += `${prefix}>>${num}\n`;
-        ta.focus();
-      }
-
-      function scrollToPost(num) {
-        const target = document.getElementById(`post-${num}`);
-        if (target) {
-          uiState.highlightPostNum = num;
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          document.querySelectorAll('.post-card').forEach(el => el.classList.remove('highlighted'));
-          target.classList.add('highlighted');
-        } else {
-          showToast(`>>${num} は現在の表示範囲にありません`);
-        }
-      }
-
-      function appendNewPostsOnly(thread) {
-        const postsDiv = document.getElementById('postsContainer');
-        if (!postsDiv) return;
-        const idCounts = {};
-        thread.posts.forEach(p => {
-          idCounts[p.userId] = (idCounts[p.userId] || 0) + 1;
-        });
-        const backrefs = computeBackrefs(thread.posts);
-        thread.posts.forEach(p => {
-          if (!document.getElementById(`post-${p.num}`)) {
-            postsDiv.appendChild(renderPostElement(p, idCounts, backrefs));
-          }
-        });
-      }
-
-      function renderThreadViewPreservingInput() {
-        const prevName = document.getElementById('replyName')?.value || '';
-        const prevMail = document.getElementById('replyMail')?.value || '';
-        const prevBody = document.getElementById('replyBody')?.value || '';
-        const wasFocused = document.activeElement && document.activeElement.id === 'replyBody';
-        renderThreadView();
-        if (document.getElementById('replyName')) {
-          document.getElementById('replyName').value = prevName;
-          document.getElementById('replyMail').value = prevMail;
-          document.getElementById('replyBody').value = prevBody;
-          if (wasFocused) document.getElementById('replyBody').focus();
-        }
-      }
-
-      function renderThreadView() {
-        const container = document.getElementById('threadView');
-        const thread = getCurrentThread();
-        if (!thread) {
-          container.innerHTML = '<div class="empty-state">スレッドが選択されていません。左の一覧から選ぶか、新規スレッドを作成してください。</div>';
-          return;
-        }
-
-        const board = DEFAULT_BOARDS.find(b => b.id === thread.boardId) || getCurrentBoard();
-        const isFav = state.favorites.includes(thread.id);
-
-        const idCounts = {};
-        thread.posts.forEach(p => {
-          idCounts[p.userId] = (idCounts[p.userId] || 0) + 1;
-        });
-        const backrefs = computeBackrefs(thread.posts);
-
-        let visiblePosts = thread.posts;
-        if (uiState.filterByUserId) {
-          visiblePosts = visiblePosts.filter(p => p.userId === uiState.filterByUserId);
-        }
-        const tq = uiState.threadSearchQuery.trim().toLowerCase();
-        if (tq) {
-          visiblePosts = visiblePosts.filter(p =>
-            p.body.toLowerCase().includes(tq) ||
-            p.name.toLowerCase().includes(tq) ||
-            p.userId.toLowerCase().includes(tq)
-          );
-        }
-
-        container.innerHTML = '';
-
-        // Header
-        const header = document.createElement('div');
-        header.className = 'thread-header';
-
-        const titleRow = document.createElement('div');
-        titleRow.className = 'thread-title-row';
-
-        const h2 = document.createElement('h2');
-        h2.className = 'thread-main-title';
-        h2.textContent = thread.title;
-
-        const favBtn = document.createElement('button');
-        favBtn.type = 'button';
-        favBtn.className = 'btn';
-        favBtn.textContent = isFav ? '★ お気に入り済' : '☆ お気に入り';
-        favBtn.addEventListener('click', () => {
-          if (state.favorites.includes(thread.id)) {
-            state.favorites = state.favorites.filter(id => id !== thread.id);
-          } else {
-            state.favorites.push(thread.id);
-          }
-          saveState();
-          renderThreadList();
-          renderThreadView();
-        });
-
-        const titleBtns = document.createElement('div');
-        titleBtns.style.display = 'flex';
-        titleBtns.style.gap = '6px';
-        titleBtns.style.flexWrap = 'wrap';
-        titleBtns.appendChild(favBtn);
-
-        if (thread.posts[0] && thread.posts[0].userId === state.myUserId) {
-          const delThreadBtn = document.createElement('button');
-          delThreadBtn.type = 'button';
-          delThreadBtn.className = 'btn btn-danger';
-          delThreadBtn.textContent = '🗑 スレ削除';
-          delThreadBtn.addEventListener('click', () => {
-            openDeleteModal(`スレッド「${thread.title}」を削除しますか？`, async () => {
-              await deleteThreadById(thread.id);
-            });
-          });
-          titleBtns.appendChild(delThreadBtn);
-        }
-
-        titleRow.appendChild(h2);
-        titleRow.appendChild(titleBtns);
-        header.appendChild(titleRow);
-
-        const controls = document.createElement('div');
-        controls.className = 'thread-controls';
-
-        const searchIn = document.createElement('input');
-        searchIn.type = 'text';
-        searchIn.className = 'input-text';
-        searchIn.placeholder = 'スレ内検索...';
-        searchIn.value = uiState.threadSearchQuery;
-        searchIn.addEventListener('input', (e) => {
-          uiState.threadSearchQuery = e.target.value;
-          renderPostsOnly(thread, idCounts, backrefs);
-        });
-
-        const jumpList = document.createElement('button');
-        jumpList.type = 'button';
-        jumpList.className = 'btn mobile-only-btn';
-        jumpList.textContent = '▲ スレ一覧へ';
-        jumpList.addEventListener('click', () => {
-          document.getElementById('sidebarCol').scrollIntoView({ behavior: 'smooth' });
-        });
-
-        const jumpLatest = document.createElement('button');
-        jumpLatest.type = 'button';
-        jumpLatest.className = 'btn';
-        jumpLatest.textContent = '▼ 書き込み欄へ';
-        jumpLatest.addEventListener('click', () => {
-          const box = document.getElementById('replyBox');
-          if (box) box.scrollIntoView({ behavior: 'smooth' });
-        });
-
-        const infoSpan = document.createElement('span');
-        infoSpan.className = 'hint-text';
-        infoSpan.textContent = `板: ${board.name} / 総レス数: ${thread.posts.length} / 勢い: ${calcIkioi(thread)}`;
-
-        controls.appendChild(searchIn);
-        controls.appendChild(jumpList);
-        controls.appendChild(jumpLatest);
-        controls.appendChild(infoSpan);
-        header.appendChild(controls);
-        container.appendChild(header);
-
-        if (uiState.filterByUserId) {
-          const banner = document.createElement('div');
-          banner.className = 'id-filter-banner';
-          banner.innerHTML = `<span><strong>ID:${escapeHtml(uiState.filterByUserId)}</strong> のレスを抽出中（${visiblePosts.length}件）</span>`;
-          const clearBtn = document.createElement('button');
-          clearBtn.type = 'button';
-          clearBtn.className = 'btn';
-          clearBtn.textContent = '抽出を解除';
-          clearBtn.addEventListener('click', () => {
-            uiState.filterByUserId = null;
-            renderThreadView();
-          });
-          banner.appendChild(clearBtn);
-          container.appendChild(banner);
-        }
-
-        const postsDiv = document.createElement('div');
-        postsDiv.className = 'posts-container';
-        postsDiv.id = 'postsContainer';
-
-        if (visiblePosts.length === 0) {
-          postsDiv.innerHTML = '<div class="empty-state">条件に一致するレスがありません。</div>';
-        } else {
-          visiblePosts.forEach(p => {
-            postsDiv.appendChild(renderPostElement(p, idCounts, backrefs));
-          });
-        }
-        container.appendChild(postsDiv);
-
-        const replyBox = document.createElement('div');
-        replyBox.className = 'reply-box';
-        replyBox.id = 'replyBox';
-
-        const isFull = thread.posts.length >= 1000;
-        if (isFull) {
-          replyBox.innerHTML = '<p style="margin:0; font-weight:bold; color:#c62828;">このスレッドは1000を超えました。新しいスレッドを立ててください。</p>';
-        } else {
-          replyBox.innerHTML = `
-            <h3 class="reply-box-title">レスを投稿する</h3>
-            <form id="replyForm">
-              <div class="form-grid">
-                <div class="form-field">
-                  <label for="replyName">名前</label>
-                  <input type="text" id="replyName" class="input-text" placeholder="省略可（#文字 でトリップ）">
-                </div>
-                <div class="form-field">
-                  <label for="replyMail">メール</label>
-                  <input type="text" id="replyMail" class="input-text" placeholder="sage で上げずに投稿">
-                </div>
-              </div>
-              <div class="html-mode-bar">
-                <span class="hint-text" style="font-weight:bold;">投稿形式:</span>
-                <div class="html-mode-tabs">
-                  <button type="button" class="html-mode-tab ${uiState.replyMode === 'text' ? 'active' : ''}" id="replyModeText">テキスト</button>
-                  <button type="button" class="html-mode-tab ${uiState.replyMode === 'html' ? 'active' : ''}" id="replyModeHtml">&lt;/&gt; HTML投稿</button>
-                </div>
-              </div>
-              <div class="aa-bar" id="replyAaBar" style="display:${uiState.replyMode === 'text' ? 'flex' : 'none'};">
-                <span class="hint-text">定型・顔文字:</span>
-                <button type="button" class="aa-btn" data-insert="(´・ω・｀)">(´・ω・｀)</button>
-                <button type="button" class="aa-btn" data-insert="(｀・ω・´)">(｀・ω・´)</button>
-                <button type="button" class="aa-btn" data-insert="ｷﾀ━━━━(ﾟ∀ﾟ)━━━━!!">ｷﾀ━━━━(ﾟ∀ﾟ)━━━━!!</button>
-                <button type="button" class="aa-btn" data-insert="orz">orz</button>
-                <button type="button" class="aa-btn" data-insert="草">草</button>
-              </div>
-              <div class="html-snippet-bar ${uiState.replyMode === 'html' ? 'open' : ''}" id="replyHtmlBar">
-                <span class="hint-text">HTML挿入:</span>
-                <button type="button" class="aa-btn" data-reply-snip="heading">見出し</button>
-                <button type="button" class="aa-btn" data-reply-snip="card">装飾枠</button>
-                <button type="button" class="aa-btn" data-reply-snip="table">表(Table)</button>
-                <button type="button" class="aa-btn" data-reply-snip="style">&lt;style&gt;付</button>
-                <label class="aa-btn" for="replyHtmlFileInput" style="cursor:pointer;">📄 .html読込</label>
-                <input type="file" id="replyHtmlFileInput" accept=".html,.htm,text/html" style="display:none;">
-                <button type="button" class="aa-btn" id="replyPreviewToggle">${uiState.replyPreview ? '🙈 閉じる' : '👁 プレビュー'}</button>
-              </div>
-              <textarea id="replyBody" class="textarea-box reply-textarea" placeholder="${uiState.replyMode === 'html' ? 'HTMLコードを入力または.htmlファイルを読み込み...' : '書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）'}"></textarea>
-              <iframe id="replyPreviewFrame" sandbox="" class="post-html-preview-frame" style="display:${uiState.replyMode === 'html' && uiState.replyPreview ? 'block' : 'none'};"></iframe>
-              <div class="media-upload-row">
-                <label class="media-file-label" for="replyCameraInput">📸 カメラで撮影</label>
-                <input type="file" id="replyCameraInput" accept="image/*" capture="environment" style="display:none;">
-                <label class="media-file-label" for="replyMediaInput">🖼️ 写真・動画</label>
-                <input type="file" id="replyMediaInput" accept="image/*,video/*" multiple style="display:none;">
-                <label class="media-file-label" for="replyAudioInput">🎵 MP3</label>
-                <input type="file" id="replyAudioInput" accept="audio/*,.mp3" multiple style="display:none;">
-                <label class="media-file-label" for="replyApkInput">📦 APK</label>
-                <input type="file" id="replyApkInput" accept=".apk,application/vnd.android.package-archive" style="display:none;">
-              </div>
-              <div class="media-preview-list" id="replyMediaPreview"></div>
-              <div class="reply-actions">
-                <span class="hint-text">あなたのID: <code>${escapeHtml(state.myUserId)}</code></span>
-                <button type="submit" class="btn btn-primary" id="btnSubmitReply">書き込む</button>
-              </div>
-            </form>
-          `;
-        }
-        container.appendChild(replyBox);
-
-        if (!isFull) {
-          renderMediaPreview(uiState.replyMedia, 'replyMediaPreview');
-          ['replyCameraInput', 'replyMediaInput', 'replyAudioInput', 'replyApkInput'].forEach(inputId => {
-            document.getElementById(inputId).addEventListener('change', async (e) => {
-              await handleMediaFiles(e.target.files, uiState.replyMedia, 'replyMediaPreview');
-              e.target.value = '';
-            });
-          });
-
-          replyBox.querySelectorAll('.aa-btn[data-insert]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const ta = document.getElementById('replyBody');
-              ta.value += btn.dataset.insert;
-              ta.focus();
-            });
-          });
-
-          const replyBodyEl = document.getElementById('replyBody');
-          const replyPrevFrame = document.getElementById('replyPreviewFrame');
-          replyPrevFrame.addEventListener('load', () => adjustHtmlFrameHeight(replyPrevFrame));
-
-          function syncReplyModeUI() {
-            const isHtml = uiState.replyMode === 'html';
-            document.getElementById('replyModeText').classList.toggle('active', !isHtml);
-            document.getElementById('replyModeHtml').classList.toggle('active', isHtml);
-            document.getElementById('replyAaBar').style.display = isHtml ? 'none' : 'flex';
-            document.getElementById('replyHtmlBar').classList.toggle('open', isHtml);
-            replyBodyEl.placeholder = isHtml
-              ? 'HTMLコードを入力または.htmlファイルを読み込み...'
-              : '書き込む内容を入力してください（>>1 のようにアンカーも使えます / 画像・動画のみも可）';
-            if (isHtml && uiState.replyPreview) {
-              replyPrevFrame.style.display = 'block';
-              replyPrevFrame.srcdoc = buildHtmlSrcdoc(replyBodyEl.value || '<p style="color:#888;">プレビューするHTMLを入力してください</p>');
-            } else {
-              replyPrevFrame.style.display = 'none';
-            }
-          }
-
-          document.getElementById('replyModeText').addEventListener('click', () => {
-            uiState.replyMode = 'text';
-            syncReplyModeUI();
-          });
-          document.getElementById('replyModeHtml').addEventListener('click', () => {
-            uiState.replyMode = 'html';
-            syncReplyModeUI();
-          });
-          document.getElementById('replyPreviewToggle').addEventListener('click', () => {
-            uiState.replyPreview = !uiState.replyPreview;
-            document.getElementById('replyPreviewToggle').textContent = uiState.replyPreview ? '🙈 閉じる' : '👁 プレビュー';
-            syncReplyModeUI();
-          });
-          replyBodyEl.addEventListener('input', () => {
-            if (uiState.replyMode === 'html' && uiState.replyPreview) {
-              replyPrevFrame.srcdoc = buildHtmlSrcdoc(replyBodyEl.value);
-            }
-          });
-          replyBox.querySelectorAll('[data-reply-snip]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const snip = HTML_SNIPPETS[btn.dataset.replySnip];
-              if (!snip) return;
-              replyBodyEl.value += (replyBodyEl.value.trim() ? '\n' : '') + snip;
-              if (uiState.replyPreview) syncReplyModeUI();
-              replyBodyEl.focus();
-            });
-          });
-          document.getElementById('replyHtmlFileInput').addEventListener('change', async (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            try {
-              const txt = await file.text();
-              replyBodyEl.value = txt;
-              uiState.replyMode = 'html';
-              syncReplyModeUI();
-              showToast('HTMLファイルを読み込みました');
-            } catch (err) {
-              showToast('HTMLの読み込みに失敗しました');
-            }
-            e.target.value = '';
-          });
-          if (uiState.replyMode === 'html' && uiState.replyPreview) {
-            syncReplyModeUI();
-          }
-
-          document.getElementById('replyForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const rawName = document.getElementById('replyName').value;
-            const mail = document.getElementById('replyMail').value.trim();
-            const body = document.getElementById('replyBody').value;
-            if (!body.trim() && uiState.replyMedia.length === 0) {
-              showToast('本文または画像・動画を入力してください');
-              return;
-            }
-
-            const submitBtn = document.getElementById('btnSubmitReply');
-            submitBtn.disabled = true;
-            submitBtn.textContent = '送信中...';
-
-            const parsedName = parseNameWithTrip(rawName, board.defaultName);
-            const nowTs = Date.now();
-            const nextNum = thread.posts.length + 1;
-            const attachedMedia = uiState.replyMedia.map(m => ({ type: m.type, src: m.src, name: m.name, size: m.size || 0 }));
-            const isHtmlPost = uiState.replyMode === 'html' && !!body.trim();
-            const cleanBody = body.replace(/\r\n/g, '\n');
-            const newPost = {
-              num: nextNum,
-              name: parsedName.name,
-              trip: parsedName.trip,
-              mail: mail,
-              dateStr: format2chDate(nowTs),
-              userId: state.myUserId,
-              isHtml: isHtmlPost,
-              body: cleanBody,
-              media: attachedMedia
-            };
-
-            if (isOnlineMode()) {
-              try {
-                const latestPosts = await sbFetch(`posts?thread_id=eq.${encodeURIComponent(thread.id)}&select=num&order=num.desc&limit=1`);
-                const serverNum = latestPosts && latestPosts.length > 0 ? latestPosts[0].num + 1 : 1;
-                newPost.num = serverNum;
-
-                await sbFetch('posts', {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    thread_id: thread.id,
-                    num: newPost.num,
-                    name: newPost.name,
-                    trip: newPost.trip,
-                    mail: newPost.mail,
-                    date_str: newPost.dateStr,
-                    user_id: newPost.userId,
-                    body: isHtmlPost ? (HTML_MARKER + newPost.body) : newPost.body,
-                    media_json: JSON.stringify(attachedMedia.filter(m => !m.sessionOnly))
-                  })
-                });
-                if (mail.toLowerCase() !== 'sage') {
-                  await sbFetch(`threads?id=eq.${encodeURIComponent(thread.id)}`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ updated_at: nowTs })
-                  });
-                }
-                await syncFromSupabase(true);
-                uiState.replyMedia = [];
-            uiState.highlightPostNum = newPost.num;
-                renderThreadView();
-                showToast(`オンラインに >>${newPost.num} を投稿しました`);
-              } catch (err) {
-                showToast('投稿失敗: ' + err.message);
-                submitBtn.disabled = false;
-                submitBtn.textContent = '書き込む';
-                return;
-              }
-            } else {
-              thread.posts.push(newPost);
-              if (mail.toLowerCase() !== 'sage') {
-                thread.updatedAt = nowTs;
-              }
-              uiState.replyMedia = [];
-            uiState.highlightPostNum = newPost.num;
-              saveState();
-              renderThreadList();
-              renderThreadView();
-              showToast(`レス >>${newPost.num} を投稿しました`);
-            }
-
-            const postedEl = document.getElementById(`post-${newPost.num}`);
-            if (postedEl) postedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          });
-        }
-      }
-
-      function renderPostsOnly(thread, idCounts, backrefs) {
-        const postsDiv = document.getElementById('postsContainer');
-        if (!postsDiv) return;
-        let visiblePosts = thread.posts;
-        if (uiState.filterByUserId) {
-          visiblePosts = visiblePosts.filter(p => p.userId === uiState.filterByUserId);
-        }
-        const tq = uiState.threadSearchQuery.trim().toLowerCase();
-        if (tq) {
-          visiblePosts = visiblePosts.filter(p =>
-            p.body.toLowerCase().includes(tq) ||
-            p.name.toLowerCase().includes(tq) ||
-            p.userId.toLowerCase().includes(tq)
-          );
-        }
-        postsDiv.innerHTML = '';
-        if (visiblePosts.length === 0) {
-          postsDiv.innerHTML = '<div class="empty-state">条件に一致するレスがありません。</div>';
-        } else {
-          visiblePosts.forEach(p => {
-            postsDiv.appendChild(renderPostElement(p, idCounts, backrefs));
-          });
-        }
-      }
-
-      // Anchor Hover & Click Handling
-      const anchorPopup = document.getElementById('anchorPopup');
-
-      function showAnchorPopup(targetEl, anchorNum) {
-        const thread = getCurrentThread();
-        if (!thread) return;
-        const post = thread.posts.find(p => p.num === anchorNum);
-        if (!post) return;
-
-        anchorPopup.innerHTML = `
-          <div class="post-meta">
-            <strong>${post.num}</strong> ：<span class="post-name">${escapeHtml(post.name)}</span>
-            ${post.trip ? `<span class="post-trip">${escapeHtml(post.trip)}</span>` : ''}
-            <span class="post-date">：${escapeHtml(post.dateStr)} ID:${escapeHtml(post.userId)}</span>
-          </div>
-          <div class="post-body" style="margin-left:10px;">${escapeHtml(post.body)}</div>
-        `;
-        anchorPopup.style.display = 'block';
-
-        const rect = targetEl.getBoundingClientRect();
-        const top = Math.min(window.innerHeight - anchorPopup.offsetHeight - 12, rect.bottom + 6);
-        const left = Math.min(window.innerWidth - anchorPopup.offsetWidth - 12, Math.max(12, rect.left));
-        anchorPopup.style.top = Math.max(12, top) + 'px';
-        anchorPopup.style.left = left + 'px';
-      }
-
-      document.getElementById('threadView').addEventListener('mouseover', (e) => {
-        const el = e.target.closest('[data-anchor]');
-        if (el) showAnchorPopup(el, parseInt(el.dataset.anchor, 10));
-      });
-
-      document.getElementById('threadView').addEventListener('mouseout', (e) => {
-        const el = e.target.closest('[data-anchor]');
-        if (el) anchorPopup.style.display = 'none';
-      });
-
-      document.getElementById('threadView').addEventListener('click', (e) => {
-        const el = e.target.closest('.anchor-link');
-        if (el) {
-          anchorPopup.style.display = 'none';
-          scrollToPost(parseInt(el.dataset.anchor, 10));
-        }
-      });
-
-      document.addEventListener('touchstart', (e) => {
-        if (!e.target.closest('[data-anchor]') && !e.target.closest('#anchorPopup')) {
-          anchorPopup.style.display = 'none';
-        }
-      }, { passive: true });
-
-      // Global Controls
-      document.getElementById('btnRefresh').addEventListener('click', () => {
-        if (isOnlineMode()) {
-          syncFromSupabase(false);
-        } else {
-          renderAll();
-          showToast('表示を更新しました（ローカルモード）');
-        }
-      });
-
-      document.getElementById('threadSearch').addEventListener('input', (e) => {
-        uiState.searchQuery = e.target.value;
-        renderThreadList();
-      });
-
-      document.getElementById('sortSelect').addEventListener('change', (e) => {
-        uiState.sortBy = e.target.value;
-        renderThreadList();
-      });
-
-      document.getElementById('btnFavFilter').addEventListener('click', () => {
-        uiState.favOnly = !uiState.favOnly;
-        applyLayoutClasses();
-        renderThreadList();
-      });
-
-      document.getElementById('btnLayoutToggle').addEventListener('click', () => {
-        state.twoPane = !state.twoPane;
-        saveState();
-        applyLayoutClasses();
-      });
-
-      document.getElementById('btnDarkToggle').addEventListener('click', () => {
-        state.darkMode = !state.darkMode;
-        saveState();
-        applyLayoutClasses();
-      });
-
-      // New Thread Modal
-      const newThreadModal = document.getElementById('newThreadModal');
-      document.getElementById('btnNewThread').addEventListener('click', () => {
-        newThreadModal.classList.add('open');
-        document.getElementById('newThreadTitle').focus();
-      });
-
-      function closeNewThreadModal() {
-        newThreadModal.classList.remove('open');
-      }
-
-      document.getElementById('btnCloseModal').addEventListener('click', closeNewThreadModal);
-      document.getElementById('btnCancelModal').addEventListener('click', closeNewThreadModal);
-
-      ['newThreadCameraInput', 'newThreadMediaInput', 'newThreadAudioInput', 'newThreadApkInput'].forEach(inputId => {
-        document.getElementById(inputId).addEventListener('change', async (e) => {
-          await handleMediaFiles(e.target.files, uiState.newThreadMedia, 'newThreadMediaPreview');
-          e.target.value = '';
-        });
-      });
-
-      document.getElementById('mediaLightbox').addEventListener('click', () => {
-        document.getElementById('mediaLightbox').classList.remove('open');
-      });
-
-      const ntBodyEl = document.getElementById('newThreadBody');
-      const ntPrevFrame = document.getElementById('ntPreviewFrame');
-      ntPrevFrame.addEventListener('load', () => adjustHtmlFrameHeight(ntPrevFrame));
-
-      function syncNtModeUI() {
-        const isHtml = uiState.ntMode === 'html';
-        document.getElementById('ntModeText').classList.toggle('active', !isHtml);
-        document.getElementById('ntModeHtml').classList.toggle('active', isHtml);
-        document.getElementById('ntHtmlBar').classList.toggle('open', isHtml);
-        ntBodyEl.placeholder = isHtml
-          ? 'HTMLコードを入力または.htmlファイルを読み込み...'
-          : '1レス目の本文を入力...（画像・動画のみでも可）';
-        if (isHtml && uiState.ntPreview) {
-          ntPrevFrame.style.display = 'block';
-          ntPrevFrame.srcdoc = buildHtmlSrcdoc(ntBodyEl.value || '<p style="color:#888;">プレビューするHTMLを入力してください</p>');
-        } else {
-          ntPrevFrame.style.display = 'none';
-        }
-      }
-
-      document.getElementById('ntModeText').addEventListener('click', () => {
-        uiState.ntMode = 'text';
-        syncNtModeUI();
-      });
-      document.getElementById('ntModeHtml').addEventListener('click', () => {
-        uiState.ntMode = 'html';
-        syncNtModeUI();
-      });
-      document.getElementById('ntPreviewToggle').addEventListener('click', () => {
-        uiState.ntPreview = !uiState.ntPreview;
-        document.getElementById('ntPreviewToggle').textContent = uiState.ntPreview ? '🙈 閉じる' : '👁 プレビュー';
-        syncNtModeUI();
-      });
-      ntBodyEl.addEventListener('input', () => {
-        if (uiState.ntMode === 'html' && uiState.ntPreview) {
-          ntPrevFrame.srcdoc = buildHtmlSrcdoc(ntBodyEl.value);
-        }
-      });
-      document.querySelectorAll('[data-nt-snip]').forEach(btn => {
+    }
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 2. BBS RENDERING & INTERACTIONS
+    // =========================================================================
+    const boardNavEl = document.getElementById('boardNav');
+    const boardTitleEl = document.getElementById('boardTitle');
+    const boardDescEl = document.getElementById('boardDesc');
+    const threadListEl = document.getElementById('threadList');
+    const threadViewEl = document.getElementById('threadView');
+    const appContainerEl = document.getElementById('appContainer');
+    const anchorPopupEl = document.getElementById('anchorPopup');
+
+    function applyThemeAndLayout() {
+      document.body.classList.toggle('dark-mode', Boolean(state.darkMode));
+      document.getElementById('btnDarkToggle').textContent = state.darkMode ? '☀️ ライト' : '🌙 ダーク';
+      appContainerEl.classList.toggle('two-pane', Boolean(state.twoPane));
+      document.getElementById('btnFavFilter').classList.toggle('active', Boolean(state.favOnly));
+    }
+
+    function renderBoards() {
+      boardNavEl.innerHTML = BOARDS.map(b => `
+        <button type="button" class="board-tab ${b.id === state.activeBoard ? 'active' : ''}" data-board="${b.id}">
+          ${escapeHtml(b.name)}
+        </button>
+      `).join('');
+
+      const activeB = BOARDS.find(b => b.id === state.activeBoard) || BOARDS[0];
+      boardTitleEl.textContent = activeB.name;
+      boardDescEl.textContent = activeB.desc;
+
+      boardNavEl.querySelectorAll('.board-tab').forEach(btn => {
         btn.addEventListener('click', () => {
-          const snip = HTML_SNIPPETS[btn.dataset.ntSnip];
-          if (!snip) return;
-          ntBodyEl.value += (ntBodyEl.value.trim() ? '\n' : '') + snip;
-          if (uiState.ntPreview) syncNtModeUI();
-          ntBodyEl.focus();
+          state.activeBoard = btn.dataset.board;
+          filterId = null;
+          const boardThreads = getFilteredThreads();
+          if (boardThreads.length > 0) {
+            state.activeThreadId = boardThreads[0].id;
+          }
+          saveState();
+          renderAll();
         });
       });
-      document.getElementById('ntHtmlFileInput').addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          const txt = await file.text();
-          ntBodyEl.value = txt;
-          uiState.ntMode = 'html';
-          syncNtModeUI();
-          showToast('HTMLファイルを読み込みました');
-        } catch (err) {
-          showToast('HTMLの読み込みに失敗しました');
-        }
-        e.target.value = '';
+    }
+
+    function calcIkioi(thread) {
+      const hours = Math.max(0.2, (Date.now() - thread.createdAt) / 3600000);
+      return Math.round((thread.posts.length / hours) * 24);
+    }
+
+    function getFilteredThreads() {
+      const query = (document.getElementById('threadSearch').value || '').trim().toLowerCase();
+      const sortMode = document.getElementById('sortSelect').value;
+
+      let list = state.threads.filter(t => {
+        if (state.favOnly && !state.favorites.includes(t.id)) return false;
+        if (!state.favOnly && t.boardId !== state.activeBoard) return false;
+        if (query && !t.title.toLowerCase().includes(query)) return false;
+        return true;
       });
 
-      document.getElementById('newThreadForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const title = document.getElementById('newThreadTitle').value.trim();
-        const rawName = document.getElementById('newThreadName').value;
-        const mail = document.getElementById('newThreadMail').value.trim();
-        const body = document.getElementById('newThreadBody').value;
-        if (!title || (!body.trim() && uiState.newThreadMedia.length === 0)) {
-          showToast('タイトルと本文（または画像・動画）を入力してください');
-          return;
-        }
+      list.sort((a, b) => {
+        if (sortMode === 'ikioi') return calcIkioi(b) - calcIkioi(a);
+        if (sortMode === 'count') return b.posts.length - a.posts.length;
+        return b.updatedAt - a.updatedAt;
+      });
+      return list;
+    }
 
-        const submitBtn = document.getElementById('btnSubmitNewThread');
-        submitBtn.disabled = true;
-        submitBtn.textContent = '作成中...';
+    function renderThreadList() {
+      const list = getFilteredThreads();
+      document.getElementById('threadListHeading').textContent = state.favOnly
+        ? `お気に入りスレッド (${list.length})`
+        : `スレッド一覧 (${list.length})`;
 
-        const board = getCurrentBoard();
-        const parsedName = parseNameWithTrip(rawName, board.defaultName);
-        const nowTs = Date.now();
-        const threadId = 't_' + nowTs + '_' + Math.floor(Math.random() * 1000);
-        const ntMedia = uiState.newThreadMedia.map(m => ({ type: m.type, src: m.src, name: m.name, size: m.size || 0 }));
-        const isNtHtml = uiState.ntMode === 'html' && !!body.trim();
-        const firstPost = {
-          num: 1,
-          name: parsedName.name,
-          trip: parsedName.trip,
-          mail: mail,
-          dateStr: format2chDate(nowTs),
-          userId: state.myUserId,
-          isHtml: isNtHtml,
-          body: body.replace(/\r\n/g, '\n'),
-          media: ntMedia
-        };
+      if (list.length === 0) {
+        threadListEl.innerHTML = `<li class="empty-state">該当するスレッドがありません。</li>`;
+        return;
+      }
 
-        if (isOnlineMode()) {
-          try {
-            await sbFetch('threads', {
-              method: 'POST',
-              body: JSON.stringify({
-                id: threadId,
-                board_id: board.id,
-                title: title,
-                created_at: nowTs,
-                updated_at: nowTs
-              })
-            });
-            await sbFetch('posts', {
-              method: 'POST',
-              body: JSON.stringify({
-                thread_id: threadId,
-                num: 1,
-                name: firstPost.name,
-                trip: firstPost.trip,
-                mail: firstPost.mail,
-                date_str: firstPost.dateStr,
-                user_id: firstPost.userId,
-                body: isNtHtml ? (HTML_MARKER + firstPost.body) : firstPost.body,
-                media_json: JSON.stringify(ntMedia.filter(m => !m.sessionOnly))
-              })
-            });
-            state.currentThreadId = threadId;
-            await syncFromSupabase(true);
-            showToast('オンラインに新しいスレッドを立てました');
-          } catch (err) {
-            showToast('スレ立て失敗: ' + err.message);
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'スレッドを立てる';
-            return;
-          }
-        } else {
-          state.threads.unshift({
-            id: threadId,
-            boardId: board.id,
-            title: title,
-            createdAt: nowTs,
-            updatedAt: nowTs,
-            posts: [firstPost]
-          });
-          state.currentThreadId = threadId;
+      threadListEl.innerHTML = list.map((t, idx) => {
+        const isStarred = state.favorites.includes(t.id);
+        const isActive = t.id === state.activeThreadId;
+        const ikioi = calcIkioi(t);
+        return `
+          <li class="thread-item ${isActive ? 'active' : ''}" data-tid="${t.id}">
+            <div class="thread-item-main">
+              <span class="thread-item-title">${idx + 1}: ${escapeHtml(t.title)} (${t.posts.length})</span>
+              <div class="thread-item-meta">
+                <span>勢い: ${ikioi}</span>
+                <span>最終: ${format2chDate(t.updatedAt).slice(5, 16)}</span>
+              </div>
+            </div>
+            <button type="button" class="fav-btn ${isStarred ? 'starred' : ''}" data-fav="${t.id}" title="お気に入り登録">
+              ${isStarred ? '★' : '☆'}
+            </button>
+          </li>
+        `;
+      }).join('');
+
+      threadListEl.querySelectorAll('.thread-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('.fav-btn')) return;
+          state.activeThreadId = item.dataset.tid;
+          filterId = null;
           saveState();
-          showToast('新しいスレッドを立てました');
-        }
-
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'スレッドを立てる';
-        uiState.favOnly = false;
-        uiState.filterByUserId = null;
-        uiState.highlightPostNum = null;
-        uiState.newThreadMedia = [];
-        uiState.ntMode = 'text';
-        uiState.ntPreview = false;
-        syncNtModeUI();
-        renderMediaPreview([], 'newThreadMediaPreview');
-        document.getElementById('newThreadForm').reset();
-        closeNewThreadModal();
-        renderAll();
-      });
-
-      // Share / Supabase Config Modal
-      const shareModal = document.getElementById('shareModal');
-      document.getElementById('btnShareConfig').addEventListener('click', () => {
-        document.getElementById('cfgSupabaseUrl').value = onlineConfig.url || '';
-        document.getElementById('cfgSupabaseKey').value = onlineConfig.key || '';
-        shareModal.classList.add('open');
-      });
-      document.getElementById('btnCloseShareModal').addEventListener('click', () => shareModal.classList.remove('open'));
-      document.getElementById('btnCancelShare').addEventListener('click', () => shareModal.classList.remove('open'));
-
-      document.getElementById('btnCopySql').addEventListener('click', () => {
-        const sql = document.getElementById('sqlSnippet').textContent;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(sql).then(() => showToast('SQLをコピーしました')).catch(() => fallbackCopy(sql));
-        } else {
-          fallbackCopy(sql);
-        }
-      });
-
-      function fallbackCopy(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          showToast('SQLをコピーしました');
-        } catch (e) {
-          showToast('コピーに失敗しました');
-        }
-        document.body.removeChild(ta);
-      }
-
-      document.getElementById('shareConfigForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const url = document.getElementById('cfgSupabaseUrl').value.trim().replace(/\/+$/, '');
-        const key = document.getElementById('cfgSupabaseKey').value.trim();
-        if (!url || !key) {
-          showToast('URLとKeyの両方を入力してください');
-          return;
-        }
-        onlineConfig = { url, key };
-        saveOnlineConfig(url, key);
-        shareModal.classList.remove('open');
-        applyLayoutClasses();
-        await syncFromSupabase(false);
-        startPollingIfOnline();
-      });
-
-      document.getElementById('btnDisconnectOnline').addEventListener('click', () => {
-        onlineConfig = { url: '', key: '' };
-        saveOnlineConfig('', '');
-        clearInterval(pollTimer);
-        state = loadState();
-        shareModal.classList.remove('open');
-        renderAll();
-        showToast('ローカルモードに切り替えました');
-      });
-
-      // Reset Modal
-      const resetModal = document.getElementById('resetModal');
-      document.getElementById('btnResetData').addEventListener('click', () => {
-        resetModal.classList.add('open');
-      });
-      document.getElementById('btnCloseResetModal').addEventListener('click', () => resetModal.classList.remove('open'));
-      document.getElementById('btnCancelReset').addEventListener('click', () => resetModal.classList.remove('open'));
-      document.getElementById('btnConfirmReset').addEventListener('click', () => {
-        state = {
-          currentBoardId: 'vip',
-          currentThreadId: 't_vip_1',
-          myUserId: generateRandomId(),
-          favorites: [],
-          darkMode: state.darkMode,
-          twoPane: state.twoPane,
-          threads: createInitialThreads()
-        };
-        uiState.favOnly = false;
-        uiState.filterByUserId = null;
-        uiState.highlightPostNum = null;
-        uiState.searchQuery = '';
-        uiState.threadSearchQuery = '';
-        document.getElementById('threadSearch').value = '';
-        saveState();
-        resetModal.classList.remove('open');
-        renderAll();
-        showToast('ローカルデータを初期化しました');
-      });
-
-      const deleteModal = document.getElementById('deleteModal');
-      function openDeleteModal(msg, onConfirm) {
-        document.getElementById('deleteModalMsg').textContent = msg;
-        pendingDeleteAction = onConfirm;
-        deleteModal.classList.add('open');
-      }
-
-      function closeDeleteModal() {
-        deleteModal.classList.remove('open');
-        pendingDeleteAction = null;
-      }
-
-      document.getElementById('btnCloseDeleteModal').addEventListener('click', closeDeleteModal);
-      document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
-      document.getElementById('btnConfirmDelete').addEventListener('click', async () => {
-        const fn = pendingDeleteAction;
-        closeDeleteModal();
-        if (fn) await fn();
-      });
-
-      async function deletePostByNum(threadId, num) {
-        if (isOnlineMode()) {
-          try {
-            const deleted = await sbFetch(`posts?thread_id=eq.${encodeURIComponent(threadId)}&num=eq.${num}`, {
-              method: 'DELETE',
-              headers: { 'Prefer': 'return=representation' }
-            });
-            if (!Array.isArray(deleted) || deleted.length === 0) {
-              showToast('削除が拒否されました。SupabaseのSQL Editorで削除ポリシーを実行してください');
-              return;
-            }
-            await syncFromSupabase(true);
-            renderThreadList();
-            renderThreadView();
-            showToast(`レス >>${num} を削除しました`);
-          } catch (err) {
-            showToast('削除失敗: ' + err.message);
+          renderThreadList();
+          renderActiveThread();
+          if (window.innerWidth <= 860) {
+            document.getElementById('threadCol').scrollIntoView({ behavior: 'smooth' });
           }
-          return;
+        });
+      });
+
+      threadListEl.querySelectorAll('.fav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tid = btn.dataset.fav;
+          const idx = state.favorites.indexOf(tid);
+          if (idx === -1) state.favorites.push(tid);
+          else state.favorites.splice(idx, 1);
+          saveState();
+          renderThreadList();
+          renderActiveThread();
+        });
+      });
+    }
+
+    function formatPostBodyHtml(rawText) {
+      const escaped = escapeHtml(rawText);
+      return escaped.replace(/&gt;&gt;(\d+)/g, (match, num) => {
+        return `<span class="anchor-link" data-anchor="${num}">&gt;&gt;${num}</span>`;
+      });
+    }
+
+    function renderMediaAttachments(mediaArr) {
+      if (!mediaArr || mediaArr.length === 0) return '';
+      return `<div class="post-media-list">` + mediaArr.map(m => {
+        if (m.type.startsWith('image/')) {
+          return `<img src="${m.dataUrl}" alt="${escapeHtml(m.name)}" class="post-media-img">`;
         }
-        const thread = state.threads.find(t => t.id === threadId);
-        if (!thread) return;
-        thread.posts = thread.posts.filter(p => p.num !== num);
+        if (m.type.startsWith('video/')) {
+          return `<video src="${m.dataUrl}" controls playsinline class="post-media-video"></video>`;
+        }
+        if (m.type.startsWith('audio/')) {
+          return `<div class="post-audio-card"><div class="post-audio-name">🎵 ${escapeHtml(m.name)}</div><audio src="${m.dataUrl}" controls class="post-media-audio"></audio></div>`;
+        }
+        const isApk = m.type === 'application/vnd.android.package-archive' || /\.apk$/i.test(m.name || '');
+        const sizeHtml = m.size ? `<span class="post-file-size">${isApk ? 'Androidアプリ (APK)・' : ''}${formatBytes(m.size)}</span>` : (isApk ? `<span class="post-file-size">Androidアプリ (APK)</span>` : '');
+        return `<div class="post-file-card"><div class="post-file-info"><span class="post-file-name">${isApk ? '📦' : '📄'} ${escapeHtml(m.name)}</span>${sizeHtml}</div><a href="${m.dataUrl}" download="${escapeHtml(m.name)}" class="btn post-file-dl">${isApk ? 'APKを保存' : '保存'}</a></div>`;
+      }).join('') + `</div>`;
+    }
+
+    function renderActiveThread() {
+      const thread = state.threads.find(t => t.id === state.activeThreadId);
+      if (!thread) {
+        threadViewEl.innerHTML = `<div class="empty-state">左の一覧からスレッドを選択するか、「＋ 新規スレ立て」から作成してください。</div>`;
+        return;
+      }
+
+      // Count IDs & build back-references
+      const idCounts = {};
+      const backRefs = {};
+      thread.posts.forEach(p => {
+        idCounts[p.id] = (idCounts[p.id] || 0) + 1;
+        const matches = String(p.body || '').match(/>>(\d+)/g);
+        if (matches) {
+          matches.forEach(m => {
+            const targetNum = parseInt(m.slice(2), 10);
+            if (!backRefs[targetNum]) backRefs[targetNum] = [];
+            if (!backRefs[targetNum].includes(p.num)) backRefs[targetNum].push(p.num);
+          });
+        }
+      });
+
+      const isStarred = state.favorites.includes(thread.id);
+      const visiblePosts = filterId
+        ? thread.posts.filter(p => p.id === filterId)
+        : thread.posts;
+
+      let html = `
+        <div class="thread-header">
+          <div class="thread-title-row">
+            <h2 class="thread-main-title">${escapeHtml(thread.title)}</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn" id="btnThreadStar">${isStarred ? '★ お気に入り済' : '☆ お気に入り'}</button>
+              <button type="button" class="btn btn-danger" id="btnDeleteThread">🗑 スレ削除</button>
+            </div>
+          </div>
+          <div class="thread-controls">
+            <span class="hint-text">全 ${thread.posts.length} レス | 勢い: ${calcIkioi(thread)}</span>
+            <button type="button" class="btn" id="btnScrollBottom">▼ 最新レスへ</button>
+            <button type="button" class="btn btn-primary" id="btnLaunchDoomFromThread">🎮 DOOM 3Dで遊んで戦績を貼る</button>
+          </div>
+        </div>
+      `;
+
+      if (filterId) {
+        html += `
+          <div class="id-filter-banner">
+            <span>ID: <strong>${escapeHtml(filterId)}</strong> で抽出中（${visiblePosts.length}件）</span>
+            <button type="button" class="btn" id="btnClearIdFilter">抽出解除</button>
+          </div>
+        `;
+      }
+
+      html += `<div class="posts-container">`;
+      visiblePosts.forEach(p => {
+        const count = idCounts[p.id] || 1;
+        const refs = backRefs[p.num] || [];
+        const isAA = /[\u2500-\u257F\uFF80-\uFF9F∧∨∀Дд]/.test(p.body) && p.body.includes('\n');
+
+        html += `
+          <article class="post-card" id="post-${p.num}" data-num="${p.num}">
+            <div class="post-meta">
+              <button type="button" class="post-num-btn" data-reply-num="${p.num}">${p.num}</button> ：
+              <span class="post-name">${escapeHtml(p.name)}</span>
+              ${p.trip ? `<span class="post-trip">${escapeHtml(p.trip)}</span>` : ''}
+              ${p.mail ? `<span class="post-mail">[${escapeHtml(p.mail)}]</span>` : ''}：
+              <span class="post-date">${escapeHtml(p.date)}</span>
+              <button type="button" class="post-id-btn ${count >= 3 ? 'many' : ''}" data-filter-id="${escapeHtml(p.id)}" title="このIDのレスを抽出">ID:${escapeHtml(p.id)}${count > 1 ? `(${count})` : ''}</button>
+              ${p.isHtml ? `<span class="post-html-badge">HTML</span>` : ''}
+              ${p.num > 1 ? `<button type="button" class="post-del-btn" data-del-num="${p.num}">削除</button>` : ''}
+            </div>
+            ${p.isHtml
+              ? `<iframe class="post-html-frame" sandbox="allow-scripts" data-html-content="${escapeHtml(p.body)}" title="HTML投稿 #${p.num}"></iframe>`
+              : `<div class="post-body ${isAA ? 'post-aa' : ''}">${formatPostBodyHtml(p.body)}</div>`
+            }
+            ${renderMediaAttachments(p.media)}
+            ${refs.length > 0 ? `
+              <div class="backref-bar">
+                <span class="hint-text">返信:</span>
+                ${refs.map(rNum => `<button type="button" class="backref-chip" data-anchor="${rNum}">&gt;&gt;${rNum}</button>`).join('')}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      });
+      html += `</div>`;
+
+      // Reply Form
+      html += `
+        <form class="reply-box" id="replyForm">
+          <h3 class="reply-box-title">レスを投稿する</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="replyName">名前</label>
+              <input type="text" id="replyName" class="input-text" placeholder="省略可（#でトリップ）">
+            </div>
+            <div class="form-field">
+              <label for="replyMail">メール</label>
+              <input type="text" id="replyMail" class="input-text" placeholder="sage で上げずに投稿">
+            </div>
+          </div>
+          <div class="html-mode-bar">
+            <span class="hint-text">投稿モード:</span>
+            <div class="html-mode-tabs">
+              <button type="button" class="html-mode-tab ${!replyIsHtml ? 'active' : ''}" id="rpModeText">テキスト</button>
+              <button type="button" class="html-mode-tab ${replyIsHtml ? 'active' : ''}" id="rpModeHtml">&lt;/&gt; HTML投稿</button>
+            </div>
+          </div>
+          <div class="html-snippet-bar ${replyIsHtml ? 'open' : ''}" id="rpHtmlBar">
+            <span class="hint-text">HTML挿入:</span>
+            <button type="button" class="aa-btn" data-rp-snip="heading">見出し</button>
+            <button type="button" class="aa-btn" data-rp-snip="card">装飾枠</button>
+            <button type="button" class="aa-btn" data-rp-snip="table">表(Table)</button>
+            <button type="button" class="aa-btn" data-rp-snip="style">&lt;style&gt;付</button>
+            <button type="button" class="aa-btn" id="rpPreviewToggle">👁 プレビュー</button>
+          </div>
+          <div class="aa-bar" id="aaBar">
+            <span class="hint-text">AA挿入:</span>
+            ${AA_PRESETS.map((aa, i) => `<button type="button" class="aa-btn" data-aa-idx="${i}">${escapeHtml(aa.label)}</button>`).join('')}
+          </div>
+          <textarea id="replyBody" class="textarea-box reply-textarea" placeholder="コメントを入力（>>1 でアンカー指定）" required></textarea>
+          <iframe id="rpHtmlPreview" class="post-html-preview-frame" sandbox="allow-scripts" style="display:none;" title="レスHTMLプレビュー"></iframe>
+          <div class="media-upload-row">
+            <label class="media-file-label" for="rpFileInput">📎 画像・動画・音声添付</label>
+          <label class="media-file-label" for="rpCamPhoto">📷 写真を撮る</label>
+          <input type="file" id="rpCamPhoto" accept="image/*" capture="environment" style="display:none;">
+          <label class="media-file-label" for="rpCamVideo">🎥 動画を撮る</label>
+          <input type="file" id="rpCamVideo" accept="video/*" capture="environment" style="display:none;">
+          <label class="media-file-label" for="rpApkInput">📦 APK添付</label>
+          <input type="file" id="rpApkInput" accept=".apk,application/vnd.android.package-archive,application/octet-stream" style="display:none;">
+            <input type="file" id="rpFileInput" accept="image/*,video/*,audio/*" multiple style="display:none;">
+            <span class="hint-text">最大2ファイル（合計2MB目安）</span>
+          </div>
+          <div class="media-preview-list" id="rpMediaPreview"></div>
+          <div class="reply-actions">
+            <span class="hint-text">Ctrl+Enter で書き込み</span>
+            <button type="submit" class="btn btn-primary">書き込む</button>
+          </div>
+        </form>
+      `;
+
+      threadViewEl.innerHTML = html;
+
+      // Hydrate sandboxed HTML post iframes safely
+      threadViewEl.querySelectorAll('.post-html-frame').forEach(frame => {
+        const rawHtml = frame.getAttribute('data-html-content') || '';
+        frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:8px;font-family:sans-serif;font-size:14px;color:#222;}</style></head><body>${rawHtml}</body></html>`;
+        frame.onload = () => {
+          try {
+            const h = frame.contentDocument?.body?.scrollHeight;
+            if (h && h > 40) frame.style.height = Math.min(420, h + 20) + 'px';
+          } catch (_) {}
+        };
+      });
+
+      bindThreadViewEvents(thread);
+    }
+
+    function bindThreadViewEvents(thread) {
+      document.getElementById('btnThreadStar')?.addEventListener('click', () => {
+        const idx = state.favorites.indexOf(thread.id);
+        if (idx === -1) state.favorites.push(thread.id);
+        else state.favorites.splice(idx, 1);
         saveState();
         renderThreadList();
-        renderThreadView();
-        showToast(`レス >>${num} を削除しました`);
-      }
+        renderActiveThread();
+      });
 
-      async function deleteThreadById(threadId) {
-        if (isOnlineMode()) {
-          try {
-            const deleted = await sbFetch(`threads?id=eq.${encodeURIComponent(threadId)}`, {
-              method: 'DELETE',
-              headers: { 'Prefer': 'return=representation' }
-            });
-            if (!Array.isArray(deleted) || deleted.length === 0) {
-              showToast('削除が拒否されました。SupabaseのSQL Editorで削除ポリシーを実行してください');
-              return;
-            }
-            state.favorites = state.favorites.filter(id => id !== threadId);
-            await syncFromSupabase(true);
-            renderAll();
-            showToast('スレッドを削除しました');
-          } catch (err) {
-            showToast('スレ削除失敗: ' + err.message);
-          }
-          return;
-        }
-        state.threads = state.threads.filter(t => t.id !== threadId);
-        state.favorites = state.favorites.filter(id => id !== threadId);
-        const nextInBoard = state.threads.find(t => t.boardId === state.currentBoardId);
-        state.currentThreadId = nextInBoard ? nextInBoard.id : null;
+      document.getElementById('btnDeleteThread')?.addEventListener('click', () => {
+        state.threads = state.threads.filter(t => t.id !== thread.id);
+        const nextList = getFilteredThreads();
+        state.activeThreadId = nextList[0] ? nextList[0].id : null;
         saveState();
         renderAll();
         showToast('スレッドを削除しました');
-      }
+      });
 
-      function renderAll() {
-        applyLayoutClasses();
-        renderBoardNav();
+      document.getElementById('btnScrollBottom')?.addEventListener('click', () => {
+        document.getElementById('replyForm')?.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      document.getElementById('btnLaunchDoomFromThread')?.addEventListener('click', () => {
+        openDoomGame();
+      });
+
+      document.getElementById('btnClearIdFilter')?.addEventListener('click', () => {
+        filterId = null;
+        renderActiveThread();
+      });
+
+      // Post number click -> insert >>num
+      threadViewEl.querySelectorAll('.post-num-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const num = btn.dataset.replyNum;
+          const ta = document.getElementById('replyBody');
+          if (ta) {
+            ta.value += (ta.value && !ta.value.endsWith('\n') ? '\n' : '') + `>>${num}\n`;
+            ta.focus();
+          }
+        });
+      });
+
+      // ID filter click
+      threadViewEl.querySelectorAll('.post-id-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.filterId;
+          filterId = (filterId === id) ? null : id;
+          renderActiveThread();
+        });
+      });
+
+      // Delete individual post
+      threadViewEl.querySelectorAll('.post-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delNum = parseInt(btn.dataset.delNum, 10);
+          thread.posts = thread.posts.filter(p => p.num !== delNum);
+          saveState();
+          renderActiveThread();
+          renderThreadList();
+          showToast(`レス >>${delNum} を削除しました`);
+        });
+      });
+
+      // Anchor click & hover popup
+      threadViewEl.querySelectorAll('.anchor-link, .backref-chip').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const targetNum = parseInt(el.dataset.anchor, 10);
+          const targetPost = thread.posts.find(p => p.num === targetNum);
+          if (!targetPost) return;
+          showAnchorPopup(targetPost, e.clientX, e.clientY);
+          const card = document.getElementById(`post-${targetNum}`);
+          if (card) {
+            card.classList.add('highlighted');
+            setTimeout(() => card.classList.remove('highlighted'), 1600);
+          }
+        });
+      });
+
+      // Image lightbox
+      threadViewEl.querySelectorAll('.post-media-img').forEach(img => {
+        img.addEventListener('click', () => {
+          document.getElementById('lightboxImg').src = img.src;
+          document.getElementById('imageLightbox').classList.add('open');
+        });
+      });
+
+      // AA buttons
+      threadViewEl.querySelectorAll('[data-aa-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const aa = AA_PRESETS[parseInt(btn.dataset.aaIdx, 10)];
+          const ta = document.getElementById('replyBody');
+          if (aa && ta) {
+            ta.value += (ta.value && !ta.value.endsWith('\n') ? '\n' : '') + aa.text + '\n';
+            ta.focus();
+          }
+        });
+      });
+
+      // HTML mode tabs for Reply
+      const rpModeText = document.getElementById('rpModeText');
+      const rpModeHtml = document.getElementById('rpModeHtml');
+      const rpHtmlBar = document.getElementById('rpHtmlBar');
+      const rpHtmlPreview = document.getElementById('rpHtmlPreview');
+      const replyBody = document.getElementById('replyBody');
+
+      rpModeText?.addEventListener('click', () => {
+        replyIsHtml = false;
+        rpModeText.classList.add('active');
+        rpModeHtml.classList.remove('active');
+        rpHtmlBar.classList.remove('open');
+        rpHtmlPreview.style.display = 'none';
+      });
+
+      rpModeHtml?.addEventListener('click', () => {
+        replyIsHtml = true;
+        rpModeHtml.classList.add('active');
+        rpModeText.classList.remove('active');
+        rpHtmlBar.classList.add('open');
+      });
+
+      threadViewEl.querySelectorAll('[data-rp-snip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const snip = HTML_SNIPPETS[btn.dataset.rpSnip];
+          if (snip && replyBody) {
+            replyBody.value += (replyBody.value ? '\n' : '') + snip;
+            replyBody.focus();
+          }
+        });
+      });
+
+      document.getElementById('rpPreviewToggle')?.addEventListener('click', () => {
+        if (rpHtmlPreview.style.display === 'none') {
+          rpHtmlPreview.style.display = 'block';
+          rpHtmlPreview.srcdoc = replyBody.value;
+        } else {
+          rpHtmlPreview.style.display = 'none';
+        }
+      });
+
+      // Media attachment for Reply
+      const rpFileInput = document.getElementById('rpFileInput');
+      const rpMediaPreview = document.getElementById('rpMediaPreview');
+      renderMediaPreviewList(replyMediaList, rpMediaPreview);
+
+      ['rpFileInput', 'rpCamPhoto', 'rpCamVideo', 'rpApkInput'].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener('change', async (e) => {
+          await handleMediaSelect(e.target.files, replyMediaList, rpMediaPreview, id === 'rpApkInput');
+          el.value = '';
+        });
+      });
+
+      // Submit Reply
+      const replyForm = document.getElementById('replyForm');
+      replyBody?.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          replyForm.requestSubmit();
+        }
+      });
+
+      replyForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const bodyVal = replyBody.value.trim();
+        if (!bodyVal && replyMediaList.length === 0) return;
+
+        const nameInput = document.getElementById('replyName').value;
+        const mailInput = document.getElementById('replyMail').value.trim();
+        const { name, trip } = parseNameAndTrip(nameInput, '以下、名無しにかわりましてVIPがお送りします');
+        const nextNum = thread.posts.reduce((max, p) => Math.max(max, p.num), 0) + 1;
+
+        thread.posts.push({
+          num: nextNum,
+          name,
+          trip,
+          mail: mailInput,
+          date: format2chDate(Date.now()),
+          id: getSessionDailyId(),
+          body: bodyVal || '(添付ファイル)',
+          isHtml: replyIsHtml,
+          media: [...replyMediaList]
+        });
+
+        if (mailInput.toLowerCase() !== 'sage') {
+          thread.updatedAt = Date.now();
+        }
+        replyMediaList = [];
+        saveState();
         renderThreadList();
-        renderThreadView();
+        renderActiveThread();
+        showToast(`レス >>${nextNum} を書き込みました`);
+      });
+    }
+
+    function showAnchorPopup(post, x, y) {
+      anchorPopupEl.innerHTML = `
+        <div class="post-meta">
+          <strong>${post.num}</strong> ：<span class="post-name">${escapeHtml(post.name)}</span>
+          <span class="post-date">${escapeHtml(post.date)} ID:${escapeHtml(post.id)}</span>
+        </div>
+        <div class="post-body" style="margin-left:4px;">${formatPostBodyHtml(post.body)}</div>
+      `;
+      anchorPopupEl.style.display = 'block';
+      const left = Math.min(window.innerWidth - 320, Math.max(10, x + 10));
+      const top = Math.min(window.innerHeight - 180, Math.max(10, y + 10));
+      anchorPopupEl.style.left = left + 'px';
+      anchorPopupEl.style.top = top + 'px';
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.anchor-link') && !e.target.closest('.backref-chip') && !e.target.closest('#anchorPopup')) {
+        anchorPopupEl.style.display = 'none';
+      }
+    });
+
+    document.getElementById('imageLightbox').addEventListener('click', () => {
+      document.getElementById('imageLightbox').classList.remove('open');
+    });
+
+    const APK_MIME = 'application/vnd.android.package-archive';
+    function isApkName(name) { return /\.apk$/i.test(name || ''); }
+    function formatBytes(n) {
+      if (!n && n !== 0) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1024 / 1024).toFixed(2) + ' MB';
+    }
+
+    async function handleMediaSelect(fileList, targetArr, previewContainer, apkOnly = false) {
+      if (targetArr.length >= 2) {
+        showToast('添付は最大2ファイルまでです');
+        return;
+      }
+      const files = Array.from(fileList || []).slice(0, 2 - targetArr.length);
+      for (const file of files) {
+        const apk = isApkName(file.name) || file.type === APK_MIME;
+        if (apkOnly && !apk) {
+          showToast(`${file.name} はAPKファイルではありません`);
+          continue;
+        }
+        if (file.size > 2.2 * 1024 * 1024) {
+          showToast(`${file.name} は2MBを超えているためスキップしました`);
+          continue;
+        }
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+        // カメラ撮影時は名前が汎用的なことがあるので補完、APKはMIMEが空になりがちなので補正
+        let name = file.name || 'file';
+        let type = file.type || '';
+        let url = dataUrl;
+        if (apk) {
+          type = APK_MIME;
+          url = dataUrl.replace(/^data:[^;,]*/, 'data:' + APK_MIME);
+        }
+        targetArr.push({ name, type, dataUrl: url, size: file.size });
+      }
+      renderMediaPreviewList(targetArr, previewContainer);
+    }
+
+    function renderMediaPreviewList(arr, container) {
+      if (!container) return;
+      container.innerHTML = arr.map((m, idx) => {
+        let thumb = `<div class="media-preview-audio">${m.type === APK_MIME ? '📦 ' : ''}${escapeHtml(m.name)}</div>`;
+        if (m.type.startsWith('image/')) thumb = `<img src="${m.dataUrl}" alt="">`;
+        else if (m.type.startsWith('video/')) thumb = `<video src="${m.dataUrl}"></video>`;
+        return `
+          <div class="media-preview-item">
+            ${thumb}
+            <button type="button" class="media-remove-btn" data-rm-idx="${idx}">×</button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.media-remove-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          arr.splice(parseInt(btn.dataset.rmIdx, 10), 1);
+          renderMediaPreviewList(arr, container);
+        });
+      });
+    }
+
+    // New Thread Modal Setup
+    const newThreadModal = document.getElementById('newThreadModal');
+    const ntModeText = document.getElementById('ntModeText');
+    const ntModeHtml = document.getElementById('ntModeHtml');
+    const ntHtmlBar = document.getElementById('ntHtmlBar');
+    const ntHtmlPreview = document.getElementById('ntHtmlPreview');
+    const newThreadBody = document.getElementById('newThreadBody');
+
+    document.getElementById('btnNewThread').addEventListener('click', () => {
+      newThreadModal.classList.add('open');
+      document.getElementById('newThreadTitle').focus();
+    });
+
+    document.getElementById('btnCloseModal').addEventListener('click', () => {
+      newThreadModal.classList.remove('open');
+    });
+
+    newThreadModal.addEventListener('click', (e) => {
+      if (e.target === newThreadModal) newThreadModal.classList.remove('open');
+    });
+
+    ntModeText.addEventListener('click', () => {
+      ntIsHtml = false;
+      ntModeText.classList.add('active');
+      ntModeHtml.classList.remove('active');
+      ntHtmlBar.classList.remove('open');
+      ntHtmlPreview.style.display = 'none';
+    });
+
+    ntModeHtml.addEventListener('click', () => {
+      ntIsHtml = true;
+      ntModeHtml.classList.add('active');
+      ntModeText.classList.remove('active');
+      ntHtmlBar.classList.add('open');
+    });
+
+    document.querySelectorAll('[data-nt-snip]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const snip = HTML_SNIPPETS[btn.dataset.ntSnip];
+        if (snip) {
+          newThreadBody.value += (newThreadBody.value ? '\n' : '') + snip;
+          newThreadBody.focus();
+        }
+      });
+    });
+
+    document.getElementById('ntHtmlFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      newThreadBody.value = text;
+      e.target.value = '';
+    });
+
+    document.getElementById('ntPreviewToggle').addEventListener('click', () => {
+      if (ntHtmlPreview.style.display === 'none') {
+        ntHtmlPreview.style.display = 'block';
+        ntHtmlPreview.srcdoc = newThreadBody.value;
+      } else {
+        ntHtmlPreview.style.display = 'none';
+      }
+    });
+
+    const ntFileInput = document.getElementById('ntFileInput');
+    const ntMediaPreview = document.getElementById('ntMediaPreview');
+    ['ntFileInput', 'ntCamPhoto', 'ntCamVideo', 'ntApkInput'].forEach(id => {
+      const el = document.getElementById(id);
+      el?.addEventListener('change', async (e) => {
+        await handleMediaSelect(e.target.files, ntMediaList, ntMediaPreview, id === 'ntApkInput');
+        el.value = '';
+      });
+    });
+
+    document.getElementById('newThreadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('newThreadTitle').value.trim();
+      const body = newThreadBody.value.trim();
+      if (!title || !body) return;
+
+      const { name, trip } = parseNameAndTrip(document.getElementById('newThreadName').value, '以下、名無しにかわりましてVIPがお送りします');
+      const mail = document.getElementById('newThreadMail').value.trim();
+      const now = Date.now();
+      const newId = 't_' + now;
+
+      state.threads.unshift({
+        id: newId,
+        boardId: state.activeBoard,
+        title,
+        createdAt: now,
+        updatedAt: now,
+        posts: [{
+          num: 1,
+          name,
+          trip,
+          mail,
+          date: format2chDate(now),
+          id: getSessionDailyId(),
+          body,
+          isHtml: ntIsHtml,
+          media: [...ntMediaList]
+        }]
+      });
+
+      state.activeThreadId = newId;
+      ntMediaList = [];
+      renderMediaPreviewList(ntMediaList, ntMediaPreview);
+      document.getElementById('newThreadForm').reset();
+      newThreadModal.classList.remove('open');
+      saveState();
+      renderAll();
+      showToast('新規スレッドを作成しました！');
+    });
+
+    // Global Toolbar Buttons
+    document.getElementById('btnRefresh').addEventListener('click', () => {
+      renderAll();
+      showToast('スレッド一覧を更新しました');
+    });
+
+    document.getElementById('btnFavFilter').addEventListener('click', () => {
+      state.favOnly = !state.favOnly;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnLayoutToggle').addEventListener('click', () => {
+      state.twoPane = !state.twoPane;
+      saveState();
+      applyThemeAndLayout();
+    });
+
+    document.getElementById('btnDarkToggle').addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyThemeAndLayout();
+    });
+
+    document.getElementById('btnResetData').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialData();
+      filterId = null;
+      saveState();
+      renderAll();
+      showToast('初期データにリセットしました');
+    });
+
+    document.getElementById('threadSearch').addEventListener('input', renderThreadList);
+    document.getElementById('sortSelect').addEventListener('change', renderThreadList);
+
+    function renderAll() {
+      applyThemeAndLayout();
+      renderBoards();
+      renderThreadList();
+      renderActiveThread();
+    }
+
+    // Helper: Post DOOM match result directly into the active 2ch thread
+    function postDoomScoreToBBS(scoreSummary) {
+      let thread = state.threads.find(t => t.id === state.activeThreadId);
+      if (!thread) {
+        thread = state.threads.find(t => t.boardId === 'live') || state.threads[0];
+        if (thread) state.activeThreadId = thread.id;
+      }
+      if (!thread) return;
+
+      const nextNum = thread.posts.reduce((max, p) => Math.max(max, p.num), 0) + 1;
+      const ua = navigator.userAgent;
+      const deviceTag = /iPhone/i.test(ua) ? 'iPhone Safari'
+        : /iPad/i.test(ua) ? 'iPad'
+        : /Android/i.test(ua) ? 'Android'
+        : 'PC Browser';
+
+      thread.posts.push({
+        num: nextNum,
+        name: '名無しの海兵隊',
+        trip: '◆DOOM1993',
+        mail: '',
+        date: format2chDate(Date.now()),
+        id: getSessionDailyId(),
+        body: `【DOOM 3D 戦績報告】(${deviceTag})\n${scoreSummary}\nｷﾀ━━━━━━(ﾟ∀ﾟ)━━━━━━ !!!!!`
+      });
+      thread.updatedAt = Date.now();
+      saveState();
+      renderAll();
+
+      setTimeout(() => {
+        const el = document.getElementById(`post-${nextNum}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('highlighted');
+          setTimeout(() => el.classList.remove('highlighted'), 2000);
+        }
+      }, 100);
+      showToast(`スレ「${thread.title.slice(0, 16)}...」に >>${nextNum} で戦績投稿しました！`);
+    }
+
+    // =========================================================================
+    // 3. DOOM 1993 3D RAYCASTER ENGINE + iOS/ANDROID FULLSCREEN & TOUCH
+    // =========================================================================
+    const gameOverlay = document.getElementById('gameOverlay');
+    const doomStageWrap = document.getElementById('doomStageWrap');
+    const doomCanvas = document.getElementById('doomCanvas');
+    const doomCtx = doomCanvas.getContext('2d');
+    const doomFaceCanvas = document.getElementById('doomFaceCanvas');
+    const doomFaceCtx = doomFaceCanvas.getContext('2d');
+    const doomModal = document.getElementById('doomModal');
+    const doomModalTitle = document.getElementById('doomModalTitle');
+    const doomModalDesc = document.getElementById('doomModalDesc');
+    const doomModalBtns = document.getElementById('doomModalBtns');
+    const btnDoomFullscreen = document.getElementById('btnDoomFullscreen');
+    const gameTouchBar = document.getElementById('gameTouchBar');
+
+    let isGameOpen = false;
+    let isDoomRunning = false;
+    let isFullscreenActive = false;
+    let showMinimap = true;
+    let showTouchPad = true;
+    let currentStageIdx = 0;
+    let lastFrameTime = 0;
+    let stageElapsedSec = 0;
+
+    // Web Audio API Sound Effects (Unlocked automatically on iOS/Android touch)
+    class DoomAudio {
+      constructor() {
+        this.ctx = null;
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playShotgun() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.36);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.1));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(160, now + 0.34);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+        og.gain.setValueAtTime(0.4, now);
+        og.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.connect(og);
+        og.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+      playEnemyHit(killed) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(killed ? 185 : 250, now);
+        osc.frequency.exponentialRampToValueAtTime(killed ? 45 : 110, now + (killed ? 0.38 : 0.18));
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + (killed ? 0.4 : 0.2));
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + (killed ? 0.41 : 0.21));
+      }
+      playHurt() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.linearRampToValueAtTime(70, now + 0.22);
+        gain.gain.setValueAtTime(0.34, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+      playPickup() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(660, now + 0.06);
+        osc.frequency.setValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+      playDoor() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(65, now);
+        osc.frequency.linearRampToValueAtTime(98, now + 0.3);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.33);
+      }
+    }
+    const doomAudio = new DoomAudio();
+
+    // Procedural 64x64 Wall Textures
+    const TEX_SIZE = 64;
+    const wallTextures = {};
+
+    function buildWallTextures() {
+      const makeTex = (fn) => {
+        const c = document.createElement('canvas');
+        c.width = TEX_SIZE;
+        c.height = TEX_SIZE;
+        const ctx = c.getContext('2d');
+        fn(ctx);
+        return ctx.getImageData(0, 0, TEX_SIZE, TEX_SIZE);
+      };
+
+      // 1: Tech Metal Panel
+      wallTextures[1] = makeTex((ctx) => {
+        ctx.fillStyle = '#5a6066';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.strokeStyle = '#26292c';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(2, 2, 28, 60);
+        ctx.strokeRect(34, 2, 28, 60);
+        ctx.fillStyle = '#9aa1a8';
+        [5, 25, 37, 57].forEach(rx => [6, 56].forEach(ry => ctx.fillRect(rx, ry, 2, 2)));
+      });
+
+      // 2: Mars Red Bricks
+      wallTextures[2] = makeTex((ctx) => {
+        ctx.fillStyle = '#732219';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#2e0d09';
+        for (let r = 0; r < 8; r++) {
+          const y = r * 8;
+          ctx.fillRect(0, y, 64, 1);
+          const off = (r % 2) * 8;
+          for (let c = 0; c < 4; c++) ctx.fillRect((c * 16 + off) % 64, y, 1, 8);
+        }
+      });
+
+      // 3: UAC Green Computer Terminal
+      wallTextures[3] = makeTex((ctx) => {
+        ctx.fillStyle = '#243024';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#0d140d';
+        ctx.fillRect(6, 8, 52, 32);
+        ctx.fillStyle = '#39ff14';
+        ctx.fillRect(10, 13, 30, 3);
+        ctx.fillRect(10, 19, 42, 2);
+        ctx.fillRect(10, 25, 22, 2);
+        ctx.fillStyle = '#ff3b30';
+        ctx.fillRect(12, 48, 6, 6);
+        ctx.fillStyle = '#ffcc00';
+        ctx.fillRect(24, 48, 6, 6);
+      });
+
+      // 4: Yellow/Black Hazard Sliding Door
+      wallTextures[4] = makeTex((ctx) => {
+        ctx.fillStyle = '#787264';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#36332c';
+        ctx.fillRect(30, 0, 4, 64);
+        for (let x = 0; x < 64; x += 8) {
+          ctx.fillStyle = (x / 8) % 2 === 0 ? '#eab308' : '#18181b';
+          ctx.fillRect(x, 54, 8, 10);
+        }
+        ctx.strokeStyle = '#a8a08e';
+        ctx.strokeRect(4, 4, 24, 46);
+        ctx.strokeRect(36, 4, 24, 46);
+      });
+    }
+
+    // Two playable stages (E1M1 Hangar & E1M2 Nuclear Plant)
+    const STAGES = [
+      {
+        code: 'E1M1',
+        name: 'HANGAR',
+        start: { x: 2.5, y: 2.5, dirX: 1, dirY: 0 },
+        map: [
+          [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+          [2,0,0,0,0,0,1,0,0,0,0,0,0,3,0,0,0,0,0,2],
+          [2,0,0,0,0,0,1,0,0,0,0,0,0,3,0,0,0,0,0,2],
+          [2,0,0,1,0,0,4,0,0,0,1,1,0,4,0,0,3,0,0,2],
+          [2,0,0,1,0,0,1,0,0,0,1,0,0,3,0,0,3,0,0,2],
+          [2,0,0,0,0,0,1,0,0,0,1,0,0,3,0,0,0,0,0,2],
+          [2,1,4,1,1,1,1,0,0,0,0,0,0,3,3,4,3,3,0,2],
+          [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+          [2,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,2],
+          [2,0,0,3,0,0,0,0,2,0,0,2,0,0,0,1,0,0,0,2],
+          [2,0,0,3,0,0,0,0,4,0,0,4,0,0,0,1,0,0,0,2],
+          [2,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,2],
+          [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+          [2,1,1,4,1,1,0,0,0,3,3,0,0,0,2,2,4,2,2,2],
+          [2,0,0,0,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,2],
+          [2,0,0,0,0,4,0,0,0,0,0,0,0,0,4,0,0,0,0,2],
+          [2,0,0,0,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,2],
+          [2,0,0,0,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,2],
+          [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+          [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+        ],
+        enemies: [
+          { x: 8.5, y: 2.5, hp: 35, type: 'trooper' },
+          { x: 16.5, y: 2.5, hp: 55, type: 'imp' },
+          { x: 4.5, y: 8.5, hp: 35, type: 'trooper' },
+          { x: 14.5, y: 8.5, hp: 55, type: 'imp' },
+          { x: 9.5, y: 9.5, hp: 85, type: 'baron' },
+          { x: 3.0, y: 15.5, hp: 35, type: 'trooper' },
+          { x: 16.5, y: 16.5, hp: 55, type: 'imp' },
+          { x: 10.5, y: 17.5, hp: 85, type: 'baron' }
+        ],
+        items: [
+          { x: 4.5, y: 2.0, type: 'ammo' },
+          { x: 11.5, y: 4.5, type: 'health' },
+          { x: 2.0, y: 10.5, type: 'armor' },
+          { x: 17.5, y: 5.0, type: 'ammo' },
+          { x: 10.0, y: 10.2, type: 'health' },
+          { x: 7.5, y: 14.5, type: 'ammo' },
+          { x: 17.5, y: 14.5, type: 'health' },
+          { x: 2.5, y: 17.5, type: 'ammo' }
+        ]
+      },
+      {
+        code: 'E1M2',
+        name: 'NUCLEAR PLANT',
+        start: { x: 2.5, y: 9.5, dirX: 1, dirY: 0 },
+        map: [
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,0,0,0,0,0,0,0,3,0,0,3,0,0,0,0,0,0,0,1],
+          [1,0,2,2,0,0,2,0,3,0,0,3,0,2,0,0,2,2,0,1],
+          [1,0,2,0,0,0,2,0,4,0,0,4,0,2,0,0,0,2,0,1],
+          [1,0,0,0,0,0,0,0,3,0,0,3,0,0,0,0,0,0,0,1],
+          [1,1,1,4,1,1,1,0,0,0,0,0,0,1,1,1,4,1,1,1],
+          [1,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,1],
+          [1,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,1],
+          [1,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,1],
+          [1,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,1],
+          [1,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,1],
+          [1,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,1],
+          [1,1,1,4,1,1,1,0,0,0,0,0,0,1,1,1,4,1,1,1],
+          [1,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0,1],
+          [1,0,2,0,0,0,2,0,4,0,0,4,0,2,0,0,0,2,0,1],
+          [1,0,2,2,0,0,2,0,2,0,0,2,0,2,0,0,2,2,0,1],
+          [1,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0,1],
+          [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+          [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        enemies: [
+          { x: 6.5, y: 9.5, hp: 40, type: 'trooper' },
+          { x: 10.0, y: 3.5, hp: 60, type: 'imp' },
+          { x: 15.5, y: 2.5, hp: 90, type: 'baron' },
+          { x: 4.5, y: 2.5, hp: 60, type: 'imp' },
+          { x: 14.5, y: 9.5, hp: 90, type: 'baron' },
+          { x: 10.0, y: 15.5, hp: 60, type: 'imp' },
+          { x: 4.5, y: 16.5, hp: 40, type: 'trooper' },
+          { x: 16.5, y: 16.5, hp: 95, type: 'baron' },
+          { x: 10.0, y: 18.0, hp: 60, type: 'imp' },
+          { x: 18.0, y: 9.5, hp: 95, type: 'baron' }
+        ],
+        items: [
+          { x: 5.5, y: 7.5, type: 'ammo' },
+          { x: 9.5, y: 2.0, type: 'health' },
+          { x: 17.5, y: 3.5, type: 'armor' },
+          { x: 2.5, y: 3.5, type: 'ammo' },
+          { x: 12.5, y: 9.5, type: 'health' },
+          { x: 9.5, y: 16.5, type: 'ammo' },
+          { x: 2.5, y: 16.5, type: 'health' },
+          { x: 17.5, y: 16.5, type: 'ammo' }
+        ]
+      }
+    ];
+
+    let activeMap = [];
+    let activeEnemies = [];
+    let activeItems = [];
+    const doomKeys = {};
+
+    const doomPlayer = {
+      x: 2.5,
+      y: 2.5,
+      dirX: 1,
+      dirY: 0,
+      planeX: 0,
+      planeY: 0.66,
+      health: 100,
+      armor: 25,
+      ammo: 28,
+      kills: 0,
+      totalEnemies: 8,
+      recoil: 0,
+      muzzle: 0,
+      bob: 0,
+      hurtFlash: 0,
+      grinTimer: 0,
+      lookDir: 0,
+      lookTimer: 0
+    };
+
+    function formatGameTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function resizeDoomCanvas() {
+      if (!isGameOpen) return;
+      const rect = doomStageWrap.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      // Crisp retro resolution scaled cleanly to aspect ratio (fast 60fps on iPhone 6s & Android)
+      const baseWidth = 340;
+      const aspect = rect.height / rect.width;
+      const targetH = Math.max(180, Math.min(340, Math.round(baseWidth * aspect)));
+      if (doomCanvas.width !== baseWidth || doomCanvas.height !== targetH) {
+        doomCanvas.width = baseWidth;
+        doomCanvas.height = targetH;
+      }
+    }
+
+    // =========================================================================
+    // FULLSCREEN TOGGLE (Native Fullscreen API + iPhone Safari 100dvh Fallback)
+    // =========================================================================
+    function syncFullscreenButtonUI() {
+      const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const active = nativeFs || isFullscreenActive;
+      btnDoomFullscreen.classList.toggle('fs-active', active);
+      btnDoomFullscreen.textContent = active ? '🗗 全画面解除' : '⛶ 全画面';
+      setTimeout(resizeDoomCanvas, 60);
+    }
+
+    async function toggleDoomFullscreen(forceEnter = false) {
+      doomAudio.unlock();
+      const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const currentlyFull = nativeFs || isFullscreenActive;
+
+      if (!currentlyFull || forceEnter) {
+        isFullscreenActive = true;
+        gameOverlay.classList.add('is-fullscreen');
+        try {
+          if (gameOverlay.requestFullscreen) {
+            await gameOverlay.requestFullscreen();
+          } else if (gameOverlay.webkitRequestFullscreen) {
+            await gameOverlay.webkitRequestFullscreen();
+          }
+        } catch (_) {
+          // iPhone Safari does not support requestFullscreen on div; CSS 100dvh lock handles it seamlessly
+        }
+        window.scrollTo(0, 1);
+      } else {
+        isFullscreenActive = false;
+        gameOverlay.classList.remove('is-fullscreen');
+        try {
+          if (document.exitFullscreen && document.fullscreenElement) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+            await document.webkitExitFullscreen();
+          }
+        } catch (_) {}
+      }
+      syncFullscreenButtonUI();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        isFullscreenActive = false;
+        gameOverlay.classList.remove('is-fullscreen');
+      }
+      syncFullscreenButtonUI();
+    });
+
+    document.addEventListener('webkitfullscreenchange', () => {
+      if (!document.webkitFullscreenElement) {
+        isFullscreenActive = false;
+        gameOverlay.classList.remove('is-fullscreen');
+      }
+      syncFullscreenButtonUI();
+    });
+
+    btnDoomFullscreen.addEventListener('click', () => toggleDoomFullscreen());
+
+    function loadStage(idx) {
+      currentStageIdx = idx % STAGES.length;
+      const st = STAGES[currentStageIdx];
+      document.getElementById('doomStageLabel').textContent = `[${st.code}: ${st.name}]`;
+
+      activeMap = st.map.map(r => [...r]);
+      stageElapsedSec = 0;
+
+      doomPlayer.x = st.start.x;
+      doomPlayer.y = st.start.y;
+      doomPlayer.dirX = st.start.dirX;
+      doomPlayer.dirY = st.start.dirY;
+      doomPlayer.planeX = 0;
+      doomPlayer.planeY = 0.66;
+      doomPlayer.health = 100;
+      doomPlayer.armor = 25;
+      doomPlayer.ammo = 28;
+      doomPlayer.kills = 0;
+      doomPlayer.recoil = 0;
+      doomPlayer.muzzle = 0;
+      doomPlayer.hurtFlash = 0;
+      doomPlayer.grinTimer = 0;
+
+      activeEnemies = st.enemies.map(e => ({
+        x: e.x,
+        y: e.y,
+        hp: e.hp,
+        type: e.type,
+        state: 'idle',
+        cooldown: 1.2 + Math.random() * 0.6,
+        hitFlash: 0,
+        dead: false
+      }));
+      doomPlayer.totalEnemies = activeEnemies.length;
+
+      activeItems = st.items.map(it => ({
+        x: it.x,
+        y: it.y,
+        type: it.type,
+        collected: false
+      }));
+
+      updateDoomHUD();
+    }
+
+    function openDoomGame() {
+      isGameOpen = true;
+      gameOverlay.classList.add('open');
+      document.body.classList.add('game-locked');
+      resizeDoomCanvas();
+      loadStage(currentStageIdx);
+      renderDoomFrame();
+      doomModal.classList.remove('hidden');
+    }
+
+    function closeDoomGame() {
+      isGameOpen = false;
+      isDoomRunning = false;
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      isFullscreenActive = false;
+      gameOverlay.classList.remove('open', 'is-fullscreen');
+      document.body.classList.remove('game-locked');
+      syncFullscreenButtonUI();
+    }
+
+    function startDoomRun(withFullscreen = false) {
+      doomAudio.unlock();
+      if (withFullscreen) {
+        toggleDoomFullscreen(true);
+      }
+      loadStage(currentStageIdx);
+      doomModal.classList.add('hidden');
+      isDoomRunning = true;
+      lastFrameTime = performance.now();
+      resizeDoomCanvas();
+      requestAnimationFrame(doomLoop);
+    }
+
+    function finishDoomRun(victory) {
+      isDoomRunning = false;
+      const st = STAGES[currentStageIdx];
+      const timeStr = formatGameTime(stageElapsedSec);
+      const summary = `${st.code} (${st.name}) ${victory ? 'STAGE CLEAR!' : 'KIA (戦死)'} | 撃破数: ${doomPlayer.kills}/${doomPlayer.totalEnemies} | タイム: ${timeStr} | 残HP: ${doomPlayer.health}%`;
+
+      doomModalTitle.textContent = victory ? `${st.code} CLEAR!` : 'YOU WERE SLAIN';
+      doomModalTitle.style.color = victory ? '#39ff14' : '#ff3b30';
+      doomModalDesc.textContent = summary;
+
+      doomModalBtns.innerHTML = `
+        ${victory ? `<button type="button" class="doom-action-btn" id="btnNextStage">▶ 次のステージへ</button>` : ''}
+        <button type="button" class="doom-action-btn" id="btnRetryStage">🔄 もう一度挑戦</button>
+        <button type="button" class="doom-action-btn green" id="btnPostScoreBBS">📝 戦績をスレにレス投稿</button>
+      `;
+
+      document.getElementById('btnNextStage')?.addEventListener('click', () => {
+        currentStageIdx = (currentStageIdx + 1) % STAGES.length;
+        startDoomRun(false);
+      });
+      document.getElementById('btnRetryStage')?.addEventListener('click', () => {
+        startDoomRun(false);
+      });
+      document.getElementById('btnPostScoreBBS')?.addEventListener('click', () => {
+        closeDoomGame();
+        postDoomScoreToBBS(summary);
+      });
+
+      doomModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btnMiniGame').addEventListener('click', openDoomGame);
+    document.getElementById('btnCloseGame').addEventListener('click', closeDoomGame);
+    document.getElementById('btnDoomStart').addEventListener('click', () => startDoomRun(false));
+    document.getElementById('btnDoomFullscreenStart').addEventListener('click', () => startDoomRun(true));
+
+    document.getElementById('btnDoomMap').addEventListener('click', (e) => {
+      showMinimap = !showMinimap;
+      e.target.textContent = showMinimap ? '🗺️ MAP' : '🗺️ OFF';
+    });
+
+    document.getElementById('btnDoomPad').addEventListener('click', (e) => {
+      showTouchPad = !showTouchPad;
+      gameTouchBar.classList.toggle('hidden-pad', !showTouchPad);
+      e.target.textContent = showTouchPad ? '🕹️ PAD' : '🕹️ OFF';
+      setTimeout(resizeDoomCanvas, 40);
+    });
+
+    window.addEventListener('resize', resizeDoomCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeDoomCanvas, 120));
+
+    // Rotate player helper (used by keyboard, D-pad, and touch-drag look)
+    function rotatePlayer(angle) {
+      const oldDirX = doomPlayer.dirX;
+      doomPlayer.dirX = doomPlayer.dirX * Math.cos(angle) - doomPlayer.dirY * Math.sin(angle);
+      doomPlayer.dirY = oldDirX * Math.sin(angle) + doomPlayer.dirY * Math.cos(angle);
+      const oldPlaneX = doomPlayer.planeX;
+      doomPlayer.planeX = doomPlayer.planeX * Math.cos(angle) - doomPlayer.planeY * Math.sin(angle);
+      doomPlayer.planeY = oldPlaneX * Math.sin(angle) + doomPlayer.planeY * Math.cos(angle);
+    }
+
+    function openDoorInFront() {
+      const dist = 1.35;
+      const tx = Math.floor(doomPlayer.x + doomPlayer.dirX * dist);
+      const ty = Math.floor(doomPlayer.y + doomPlayer.dirY * dist);
+      if (activeMap[ty] && activeMap[ty][tx] === 4) {
+        activeMap[ty][tx] = 0;
+        doomAudio.playDoor();
+      }
+    }
+
+    function fireDoomShotgun() {
+      if (!isDoomRunning || doomPlayer.recoil > 0.16 || doomPlayer.ammo <= 0) return;
+
+      doomPlayer.ammo--;
+      doomPlayer.recoil = 1.0;
+      doomPlayer.muzzle = 1.0;
+      doomPlayer.grinTimer = 0.55;
+      doomAudio.playShotgun();
+      updateDoomHUD();
+
+      let target = null;
+      let bestDist = 999;
+
+      for (const e of activeEnemies) {
+        if (e.dead) continue;
+        const dx = e.x - doomPlayer.x;
+        const dy = e.y - doomPlayer.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 14) continue;
+
+        let diff = Math.atan2(dy, dx) - Math.atan2(doomPlayer.dirY, doomPlayer.dirX);
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        const cone = Math.max(0.12, 0.30 / Math.max(1, dist * 0.38));
+        if (Math.abs(diff) < cone && checkLOS(doomPlayer.x, doomPlayer.y, e.x, e.y)) {
+          if (dist < bestDist) {
+            bestDist = dist;
+            target = e;
+          }
+        }
       }
 
-      renderAll();
-      if (isOnlineMode()) {
-        syncFromSupabase(true);
-        startPollingIfOnline();
+      if (target) {
+        const dmg = Math.round(Math.max(24, 68 - bestDist * 3.2));
+        target.hp -= dmg;
+        target.hitFlash = 0.24;
+        target.state = 'chase';
+
+        if (target.hp <= 0) {
+          target.dead = true;
+          doomPlayer.kills++;
+          doomAudio.playEnemyHit(true);
+          updateDoomHUD();
+          if (doomPlayer.kills >= doomPlayer.totalEnemies) {
+            setTimeout(() => finishDoomRun(true), 550);
+          }
+        } else {
+          doomAudio.playEnemyHit(false);
+        }
       }
-    })();
+    }
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (!isGameOpen) return;
+      doomKeys[e.code] = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        doomAudio.unlock();
+        fireDoomShotgun();
+      } else if (e.code === 'KeyE') {
+        doomAudio.unlock();
+        openDoorInFront();
+      } else if (e.code === 'KeyF') {
+        toggleDoomFullscreen();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      doomKeys[e.code] = false;
+    });
+
+    // Multi-touch On-Screen Gamepad Buttons (iOS & Android)
+    document.querySelectorAll('.pad-btn').forEach(btn => {
+      const code = btn.dataset.code;
+      const onDown = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        doomAudio.unlock();
+        doomKeys[code] = true;
+        btn.classList.add('active');
+        if (code === 'Space') fireDoomShotgun();
+        if (code === 'KeyE') openDoorInFront();
+      };
+      const onUp = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        doomKeys[code] = false;
+        btn.classList.remove('active');
+      };
+      btn.addEventListener('touchstart', onDown, { passive: false });
+      btn.addEventListener('touchend', onUp, { passive: false });
+      btn.addEventListener('touchcancel', onUp, { passive: false });
+      btn.addEventListener('mousedown', onDown);
+      btn.addEventListener('mouseup', onUp);
+      btn.addEventListener('mouseleave', onUp);
+    });
+
+    // Touch-drag on 3D Canvas to look around smoothly + tap to fire (iOS & Android)
+    let lookTouchId = null;
+    let lookLastX = 0;
+    let lookMovedDist = 0;
+
+    doomCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      doomAudio.unlock();
+      if (lookTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        lookTouchId = t.identifier;
+        lookLastX = t.clientX;
+        lookMovedDist = 0;
+      }
+    }, { passive: false });
+
+    doomCanvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (!isDoomRunning || lookTouchId === null) return;
+      for (const t of Array.from(e.changedTouches)) {
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lookLastX;
+          lookLastX = t.clientX;
+          lookMovedDist += Math.abs(dx);
+          rotatePlayer(dx * 0.0075);
+        }
+      }
+    }, { passive: false });
+
+    doomCanvas.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      for (const t of Array.from(e.changedTouches)) {
+        if (t.identifier === lookTouchId) {
+          if (lookMovedDist < 12 && isDoomRunning) {
+            fireDoomShotgun();
+          }
+          lookTouchId = null;
+        }
+      }
+    }, { passive: false });
+
+    doomCanvas.addEventListener('mousedown', () => {
+      doomAudio.unlock();
+      if (isDoomRunning) fireDoomShotgun();
+    });
+
+    function checkLOS(x0, y0, x1, y1) {
+      const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 6);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const cx = Math.floor(x0 + (x1 - x0) * t);
+        const cy = Math.floor(y0 + (y1 - y0) * t);
+        if (activeMap[cy] && activeMap[cy][cx] > 0) return false;
+      }
+      return true;
+    }
+
+    function canStepTo(nx, ny) {
+      const m = 0.24;
+      const pts = [[nx - m, ny - m], [nx + m, ny - m], [nx - m, ny + m], [nx + m, ny + m]];
+      for (const [cx, cy] of pts) {
+        const mx = Math.floor(cx);
+        const my = Math.floor(cy);
+        if (!activeMap[my] || activeMap[my][mx] === undefined || activeMap[my][mx] > 0) return false;
+      }
+      return true;
+    }
+
+    function updateDoomSimulation(dt) {
+      if (!isDoomRunning) return;
+      stageElapsedSec += dt;
+
+      doomPlayer.recoil = Math.max(0, doomPlayer.recoil - dt * 2.5);
+      doomPlayer.muzzle = Math.max(0, doomPlayer.muzzle - dt * 9.5);
+      doomPlayer.hurtFlash = Math.max(0, doomPlayer.hurtFlash - dt * 1.9);
+      doomPlayer.grinTimer = Math.max(0, doomPlayer.grinTimer - dt);
+
+      doomPlayer.lookTimer -= dt;
+      if (doomPlayer.lookTimer <= 0) {
+        doomPlayer.lookTimer = 1.1 + Math.random() * 1.4;
+        doomPlayer.lookDir = [-1, 0, 1, 0][Math.floor(Math.random() * 4)];
+      }
+
+      const sprint = doomKeys['ShiftLeft'] || doomKeys['ShiftRight'];
+      const moveSpeed = (sprint ? 5.2 : 3.5) * dt;
+      const rotSpeed = 2.45 * dt;
+      let moved = false;
+
+      if (doomKeys['KeyW'] || doomKeys['ArrowUp']) {
+        const nx = doomPlayer.x + doomPlayer.dirX * moveSpeed;
+        const ny = doomPlayer.y + doomPlayer.dirY * moveSpeed;
+        if (canStepTo(nx, doomPlayer.y)) doomPlayer.x = nx;
+        if (canStepTo(doomPlayer.x, ny)) doomPlayer.y = ny;
+        moved = true;
+      }
+      if (doomKeys['KeyS'] || doomKeys['ArrowDown']) {
+        const nx = doomPlayer.x - doomPlayer.dirX * moveSpeed;
+        const ny = doomPlayer.y - doomPlayer.dirY * moveSpeed;
+        if (canStepTo(nx, doomPlayer.y)) doomPlayer.x = nx;
+        if (canStepTo(doomPlayer.x, ny)) doomPlayer.y = ny;
+        moved = true;
+      }
+      if (doomKeys['KeyQ']) {
+        // Strafe Left
+        const sx = doomPlayer.dirY * moveSpeed;
+        const sy = -doomPlayer.dirX * moveSpeed;
+        if (canStepTo(doomPlayer.x + sx, doomPlayer.y)) doomPlayer.x += sx;
+        if (canStepTo(doomPlayer.x, doomPlayer.y + sy)) doomPlayer.y += sy;
+        moved = true;
+      }
+      if (doomKeys['KeyE_STRAFE']) {
+        // Strafe Right
+        const sx = -doomPlayer.dirY * moveSpeed;
+        const sy = doomPlayer.dirX * moveSpeed;
+        if (canStepTo(doomPlayer.x + sx, doomPlayer.y)) doomPlayer.x += sx;
+        if (canStepTo(doomPlayer.x, doomPlayer.y + sy)) doomPlayer.y += sy;
+        moved = true;
+      }
+      if (doomKeys['KeyA'] || doomKeys['ArrowLeft']) {
+        rotatePlayer(-rotSpeed);
+      }
+      if (doomKeys['KeyD'] || doomKeys['ArrowRight']) {
+        rotatePlayer(rotSpeed);
+      }
+
+      doomPlayer.bob = moved ? doomPlayer.bob + dt * (sprint ? 13 : 9.5) : 0;
+
+      // Item pickups
+      for (const it of activeItems) {
+        if (it.collected) continue;
+        if (Math.hypot(it.x - doomPlayer.x, it.y - doomPlayer.y) < 0.68) {
+          if (it.type === 'health' && doomPlayer.health < 100) {
+            doomPlayer.health = Math.min(100, doomPlayer.health + 25);
+            it.collected = true;
+            doomAudio.playPickup();
+          } else if (it.type === 'ammo') {
+            doomPlayer.ammo += 12;
+            it.collected = true;
+            doomAudio.playPickup();
+          } else if (it.type === 'armor' && doomPlayer.armor < 100) {
+            doomPlayer.armor = Math.min(100, doomPlayer.armor + 35);
+            it.collected = true;
+            doomAudio.playPickup();
+          }
+          updateDoomHUD();
+        }
+      }
+
+      // Enemy AI
+      for (const e of activeEnemies) {
+        if (e.dead) continue;
+        e.hitFlash = Math.max(0, e.hitFlash - dt);
+
+        const dx = doomPlayer.x - e.x;
+        const dy = doomPlayer.y - e.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 11.5 && checkLOS(e.x, e.y, doomPlayer.x, doomPlayer.y)) {
+          e.state = 'chase';
+        }
+
+        if (e.state === 'chase') {
+          if (dist > 1.75) {
+            const spd = (e.type === 'imp' ? 1.75 : 1.35) * dt;
+            const nx = e.x + (dx / dist) * spd;
+            const ny = e.y + (dy / dist) * spd;
+            if (canStepTo(nx, e.y)) e.x = nx;
+            if (canStepTo(e.x, ny)) e.y = ny;
+          }
+          e.cooldown -= dt;
+          if (e.cooldown <= 0 && dist < 10 && checkLOS(e.x, e.y, doomPlayer.x, doomPlayer.y)) {
+            e.cooldown = e.type === 'baron' ? 1.45 : 1.9;
+            const dmg = e.type === 'baron' ? 15 : e.type === 'imp' ? 10 : 7;
+            let absorbed = 0;
+            if (doomPlayer.armor > 0) {
+              absorbed = Math.min(doomPlayer.armor, Math.ceil(dmg * 0.4));
+              doomPlayer.armor -= absorbed;
+            }
+            doomPlayer.health = Math.max(0, doomPlayer.health - (dmg - absorbed));
+            doomPlayer.hurtFlash = 0.58;
+            doomAudio.playHurt();
+            updateDoomHUD();
+            if (doomPlayer.health <= 0) {
+              finishDoomRun(false);
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    function renderDoomFrame() {
+      const w = doomCanvas.width;
+      const h = doomCanvas.height;
+      if (w <= 0 || h <= 0) return;
+
+      // Ceiling & Floor
+      const cGrad = doomCtx.createLinearGradient(0, 0, 0, h / 2);
+      cGrad.addColorStop(0, '#14161a');
+      cGrad.addColorStop(1, '#060709');
+      doomCtx.fillStyle = cGrad;
+      doomCtx.fillRect(0, 0, w, h / 2);
+
+      const fGrad = doomCtx.createLinearGradient(0, h / 2, 0, h);
+      fGrad.addColorStop(0, '#12100d');
+      fGrad.addColorStop(1, '#3b3229');
+      doomCtx.fillStyle = fGrad;
+      doomCtx.fillRect(0, h / 2, w, h / 2);
+
+      const zBuffer = new Float32Array(w);
+      const mapSize = activeMap.length;
+
+      // Raycast walls
+      for (let x = 0; x < w; x++) {
+        const camX = (2 * x) / w - 1;
+        const rDirX = doomPlayer.dirX + doomPlayer.planeX * camX;
+        const rDirY = doomPlayer.dirY + doomPlayer.planeY * camX;
+
+        let mapX = Math.floor(doomPlayer.x);
+        let mapY = Math.floor(doomPlayer.y);
+
+        const dDistX = rDirX === 0 ? 1e30 : Math.abs(1 / rDirX);
+        const dDistY = rDirY === 0 ? 1e30 : Math.abs(1 / rDirY);
+
+        let stepX, stepY, sDistX, sDistY;
+        if (rDirX < 0) {
+          stepX = -1;
+          sDistX = (doomPlayer.x - mapX) * dDistX;
+        } else {
+          stepX = 1;
+          sDistX = (mapX + 1.0 - doomPlayer.x) * dDistX;
+        }
+        if (rDirY < 0) {
+          stepY = -1;
+          sDistY = (doomPlayer.y - mapY) * dDistY;
+        } else {
+          stepY = 1;
+          sDistY = (mapY + 1.0 - doomPlayer.y) * dDistY;
+        }
+
+        let hit = 0;
+        let side = 0;
+        while (hit === 0) {
+          if (sDistX < sDistY) {
+            sDistX += dDistX;
+            mapX += stepX;
+            side = 0;
+          } else {
+            sDistY += dDistY;
+            mapY += stepY;
+            side = 1;
+          }
+          if (mapX < 0 || mapX >= mapSize || mapY < 0 || mapY >= mapSize) {
+            hit = 1;
+            break;
+          }
+          if (activeMap[mapY][mapX] > 0) hit = activeMap[mapY][mapX];
+        }
+
+        const perpDist = side === 0 ? sDistX - dDistX : sDistY - dDistY;
+        zBuffer[x] = perpDist;
+
+        const lineH = Math.floor(h / Math.max(0.05, perpDist));
+        const dStart = Math.max(0, Math.floor(-lineH / 2 + h / 2));
+        const dEnd = Math.min(h - 1, Math.floor(lineH / 2 + h / 2));
+
+        let wallX = side === 0 ? doomPlayer.y + perpDist * rDirY : doomPlayer.x + perpDist * rDirX;
+        wallX -= Math.floor(wallX);
+        let texX = Math.floor(wallX * TEX_SIZE);
+        if ((side === 0 && rDirX > 0) || (side === 1 && rDirY < 0)) texX = TEX_SIZE - texX - 1;
+
+        const tex = wallTextures[hit] || wallTextures[1];
+        const shade = Math.max(0.14, Math.min(1, 1 / (1 + perpDist * 0.14))) * (side === 1 ? 0.72 : 1.0);
+
+        for (let y = dStart; y < dEnd; y += 2) {
+          const d = y - h / 2 + lineH / 2;
+          const texY = Math.min(TEX_SIZE - 1, Math.max(0, Math.floor((d * TEX_SIZE) / lineH)));
+          const idx = (texY * TEX_SIZE + texX) * 4;
+          doomCtx.fillStyle = `rgb(${Math.floor(tex.data[idx] * shade)},${Math.floor(tex.data[idx + 1] * shade)},${Math.floor(tex.data[idx + 2] * shade)})`;
+          doomCtx.fillRect(x, y, 1, 2);
+        }
+      }
+
+      // Sprites (Enemies + Pickups)
+      const sprites = [];
+      for (const e of activeEnemies) {
+        sprites.push({ x: e.x, y: e.y, kind: 'enemy', ref: e, d2: (doomPlayer.x - e.x) ** 2 + (doomPlayer.y - e.y) ** 2 });
+      }
+      for (const it of activeItems) {
+        if (!it.collected) {
+          sprites.push({ x: it.x, y: it.y, kind: 'item', ref: it, d2: (doomPlayer.x - it.x) ** 2 + (doomPlayer.y - it.y) ** 2 });
+        }
+      }
+      sprites.sort((a, b) => b.d2 - a.d2);
+
+      const invDet = 1.0 / (doomPlayer.planeX * doomPlayer.dirY - doomPlayer.dirX * doomPlayer.planeY);
+      for (const sp of sprites) {
+        const sx = sp.x - doomPlayer.x;
+        const sy = sp.y - doomPlayer.y;
+        const tx = invDet * (doomPlayer.dirY * sx - doomPlayer.dirX * sy);
+        const ty = invDet * (-doomPlayer.planeY * sx + doomPlayer.planeX * sy);
+        if (ty <= 0.15) continue;
+
+        const screenX = Math.floor((w / 2) * (1 + tx / ty));
+        const spH = Math.abs(Math.floor(h / ty));
+        const spW = spH;
+        const startY = Math.floor(-spH / 2 + h / 2);
+        const startX = Math.floor(-spW / 2 + screenX);
+
+        const stripe = Math.max(0, Math.min(w - 1, screenX));
+        if (ty >= zBuffer[stripe]) continue;
+
+        const fog = Math.max(0.25, Math.min(1, 1 / (1 + ty * 0.12)));
+        doomCtx.save();
+        doomCtx.globalAlpha = fog;
+        if (sp.kind === 'enemy') {
+          const e = sp.ref;
+          if (e.dead) {
+            doomCtx.fillStyle = '#6e0d0d';
+            doomCtx.fillRect(startX + spW * 0.15, startY + spH * 0.76, spW * 0.7, spH * 0.22);
+          } else {
+            const flash = e.hitFlash > 0;
+            const bodyCol = flash ? '#fff' : e.type === 'imp' ? '#7a4526' : e.type === 'baron' ? '#991b1b' : '#6b7a59';
+            const eyeCol = e.type === 'imp' ? '#ffcc00' : e.type === 'baron' ? '#39ff14' : '#ff2a2a';
+            doomCtx.fillStyle = flash ? '#fff' : '#262626';
+            doomCtx.fillRect(startX + spW * 0.28, startY + spH * 0.62, spW * 0.16, spH * 0.36);
+            doomCtx.fillRect(startX + spW * 0.56, startY + spH * 0.62, spW * 0.16, spH * 0.36);
+            doomCtx.fillStyle = bodyCol;
+            doomCtx.fillRect(startX + spW * 0.22, startY + spH * 0.28, spW * 0.56, spH * 0.38);
+            doomCtx.fillRect(startX + spW * 0.1, startY + spH * 0.32, spW * 0.12, spH * 0.28);
+            doomCtx.fillRect(startX + spW * 0.78, startY + spH * 0.32, spW * 0.12, spH * 0.28);
+            doomCtx.fillStyle = flash ? '#fff' : e.type === 'baron' ? '#b82525' : '#8c583a';
+            doomCtx.fillRect(startX + spW * 0.34, startY + spH * 0.12, spW * 0.32, spH * 0.18);
+            doomCtx.fillStyle = eyeCol;
+            doomCtx.fillRect(startX + spW * 0.4, startY + spH * 0.18, spW * 0.06, spH * 0.04);
+            doomCtx.fillRect(startX + spW * 0.54, startY + spH * 0.18, spW * 0.06, spH * 0.04);
+          }
+        } else {
+          const it = sp.ref;
+          const bw = spW * 0.36;
+          const bh = spH * 0.26;
+          const bx = startX + (spW - bw) / 2;
+          const by = startY + spH - bh - spH * 0.04;
+          if (it.type === 'health') {
+            doomCtx.fillStyle = '#eee';
+            doomCtx.fillRect(bx, by, bw, bh);
+            doomCtx.fillStyle = '#d91e18';
+            doomCtx.fillRect(bx + bw * 0.42, by + bh * 0.2, bw * 0.16, bh * 0.6);
+            doomCtx.fillRect(bx + bw * 0.25, by + bh * 0.4, bw * 0.5, bh * 0.2);
+          } else if (it.type === 'ammo') {
+            doomCtx.fillStyle = '#b32424';
+            doomCtx.fillRect(bx, by, bw, bh);
+            doomCtx.fillStyle = '#f1c40f';
+            doomCtx.fillRect(bx + bw * 0.15, by + bh * 0.2, bw * 0.7, bh * 0.25);
+          } else {
+            doomCtx.fillStyle = '#27ae60';
+            doomCtx.fillRect(bx, by, bw, bh);
+          }
+        }
+        doomCtx.restore();
+      }
+
+      // First-Person Shotgun Viewmodel
+      const bobX = Math.cos(doomPlayer.bob) * 6;
+      const bobY = Math.abs(Math.sin(doomPlayer.bob)) * 5 + doomPlayer.recoil * 16;
+      const gw = w * 0.22;
+      const gh = h * 0.36;
+      const gx = w / 2 - gw / 2 + bobX;
+      const gy = h - gh + bobY + 4;
+
+      if (doomPlayer.muzzle > 0) {
+        doomCtx.fillStyle = `rgba(255, 220, 80, ${doomPlayer.muzzle})`;
+        doomCtx.beginPath();
+        doomCtx.arc(w / 2 + bobX, gy + 6, gw * 0.55, 0, Math.PI * 2);
+        doomCtx.fill();
+      }
+      doomCtx.fillStyle = '#2b2e33';
+      doomCtx.fillRect(gx + gw * 0.34, gy, gw * 0.32, gh * 0.65);
+      doomCtx.fillStyle = '#555b63';
+      doomCtx.fillRect(gx + gw * 0.42, gy, gw * 0.1, gh * 0.65);
+      doomCtx.fillStyle = '#5c3317';
+      doomCtx.fillRect(gx + gw * 0.26, gy + gh * 0.45, gw * 0.48, gh * 0.55);
+
+      // Crosshair
+      doomCtx.fillStyle = 'rgba(255, 60, 60, 0.9)';
+      doomCtx.fillRect(w / 2 - 1, h / 2 - 1, 2, 2);
+
+      // Red Hurt Flash
+      if (doomPlayer.hurtFlash > 0) {
+        doomCtx.fillStyle = `rgba(220, 0, 0, ${doomPlayer.hurtFlash * 0.45})`;
+        doomCtx.fillRect(0, 0, w, h);
+      }
+
+      // Minimap
+      if (showMinimap) {
+        const sc = 3.5;
+        const pad = 7;
+        doomCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        doomCtx.fillRect(pad - 2, pad - 2, mapSize * sc + 4, mapSize * sc + 4);
+        for (let y = 0; y < mapSize; y++) {
+          for (let x = 0; x < mapSize; x++) {
+            const c = activeMap[y][x];
+            if (c > 0) {
+              doomCtx.fillStyle = c === 4 ? '#f1c40f' : c === 3 ? '#2ecc71' : '#7f8c8d';
+              doomCtx.fillRect(pad + x * sc, pad + y * sc, sc, sc);
+            }
+          }
+        }
+        for (const e of activeEnemies) {
+          if (!e.dead) {
+            doomCtx.fillStyle = '#ff2a2a';
+            doomCtx.fillRect(pad + e.x * sc - 1.5, pad + e.y * sc - 1.5, 3, 3);
+          }
+        }
+        const px = pad + doomPlayer.x * sc;
+        const py = pad + doomPlayer.y * sc;
+        doomCtx.fillStyle = '#39ff14';
+        doomCtx.beginPath();
+        doomCtx.arc(px, py, 2.2, 0, Math.PI * 2);
+        doomCtx.fill();
+        doomCtx.strokeStyle = '#39ff14';
+        doomCtx.beginPath();
+        doomCtx.moveTo(px, py);
+        doomCtx.lineTo(px + doomPlayer.dirX * 7, py + doomPlayer.dirY * 7);
+        doomCtx.stroke();
+      }
+
+      // Reactive Marine Face
+      const fc = doomFaceCtx;
+      fc.clearRect(0, 0, 60, 60);
+      fc.fillStyle = '#4a2e16';
+      fc.fillRect(14, 6, 32, 12);
+      fc.fillStyle = '#e0a982';
+      fc.fillRect(15, 14, 30, 34);
+      fc.fillRect(19, 46, 22, 6);
+      const eo = doomPlayer.lookDir * 2;
+      fc.fillStyle = '#fff';
+      fc.fillRect(19, 24, 8, 5);
+      fc.fillRect(33, 24, 8, 5);
+      fc.fillStyle = doomPlayer.health <= 25 ? '#ff0000' : '#1f3a93';
+      fc.fillRect(22 + eo, 25, 3, 3);
+      fc.fillRect(36 + eo, 25, 3, 3);
+      if (doomPlayer.health < 70) {
+        fc.fillStyle = '#b30000';
+        fc.fillRect(17, 16, 4, 8);
+      }
+      if (doomPlayer.health < 40) {
+        fc.fillStyle = '#b30000';
+        fc.fillRect(38, 30, 5, 12);
+      }
+      if (doomPlayer.grinTimer > 0) {
+        fc.fillStyle = '#fff';
+        fc.fillRect(21, 38, 18, 5);
+      } else {
+        fc.fillStyle = '#5c3317';
+        fc.fillRect(22, 40, 16, 3);
+      }
+    }
+
+    function updateDoomHUD() {
+      document.getElementById('doomAmmo').textContent = doomPlayer.ammo;
+      document.getElementById('doomHealth').textContent = `${doomPlayer.health}%`;
+      document.getElementById('doomArmor').textContent = `${doomPlayer.armor}%`;
+      document.getElementById('doomKills').textContent = `${doomPlayer.kills}/${doomPlayer.totalEnemies}`;
+    }
+
+    function doomLoop(now) {
+      if (!isDoomRunning) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      updateDoomSimulation(dt);
+      renderDoomFrame();
+      requestAnimationFrame(doomLoop);
+    }
+
+    // Boot BBS on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      buildWallTextures();
+      renderAll();
+    });
   </script>
 </body>
 </html>
